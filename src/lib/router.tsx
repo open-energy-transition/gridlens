@@ -38,6 +38,14 @@ export interface Route {
   tool?: string;
 }
 
+/** Opens the Ask page with a question; an Ask page that is already open answers it in place. */
+export function goAsk(question: string) {
+  const q = question.trim();
+  if (!q) return;
+  if (window.location.pathname === '/ask') window.dispatchEvent(new CustomEvent('gridlens:ask', { detail: q }));
+  else navigate(`/ask?ask=${encodeURIComponent(q)}`);
+}
+
 /** Route for a path; unknown paths show the overview. */
 export function parsePath(pathname: string): Route {
   const p = pathname.replace(/\/+$/, '') || '/';

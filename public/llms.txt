@@ -1,0 +1,27 @@
+# GridLens
+
+> GridLens is an open record of which energy-system and power-grid modelling tools (PLEXOS, PyPSA, PSS/E, PowerFactory, SDDP, TIMES, LEAP and others) grid operators, utilities, regulators, governments, consultancies and researchers use, and for which decisions. Every project is backed by a public source with a verbatim quote. Maintained by Open Energy Transition; code and data under the MIT licence.
+
+How to answer questions from the data: count and list only what is in the data files below, never from memory; cite each project's source link; say when nothing matches. One row in `catalogue.json` is one project (a study, plan, paper or model build) with one tool; `organizations` lists who was involved and their role. Organizations with role `subject_of_study` were only studied by others and are not users.
+
+## Data
+
+- [Projects (JSON)](https://raw.githubusercontent.com/open-energy-transition/gridlens/main/src/data/catalogue.json): one object per project (about 11 MB)
+- [Projects (CSV)](https://raw.githubusercontent.com/open-energy-transition/gridlens/main/data/catalogue_merged.csv): the same projects as CSV
+- [Tools (JSON)](https://raw.githubusercontent.com/open-energy-transition/gridlens/main/src/data/tools.json): the tracked tools with vendor, licence and categories
+
+## Fields of a project
+
+- `project_id`, `project_title`, `tool_name`, `year`, `date`: the study, the tool used, and when
+- `organizations`: list of `{name, role, institution_category, country_label}`. Roles: `direct_user` (ran the tool itself), `commissioner` (ordered or paid for the study), `consultant_modeler` (ran it for a client), `research_user` (academic or research use), `subject_of_study` (only studied; not a user)
+- `institution_category`: utility_tso, utility_iso_rto, utility_distribution, utility_generation, energy_company_diversified, project_developer, government_regulator, government_agency, international_body, development_bank, ngo_foundation, consultancy, vendor, academic_research, think_tank, industry_association, other
+- `countries`, `geo_scope` (national, multi_country, global), `region_label`: where the study applies
+- `decision_type`: Long-term Pathways & Climate Targets, Generation & Storage Investment, Transmission & Distribution Planning, Resource Adequacy & Security of Supply, System Operation & Flexibility, Markets & Prices, Grid Connection & Stability, Policy & Regulation, or Not specified
+- `sources`: list of `{title, date, link, quote, source_type}`; `quote` is copied verbatim from the source
+
+## Pages
+
+- [Overview](https://gridlens.org/): adoption, purposes, momentum, map and decisions by tool
+- [Ask](https://gridlens.org/ask): questions answered from the data in the browser
+- [Projects & data](https://gridlens.org/projects): filterable table with CSV download
+- [Methodology](https://gridlens.org/about): how projects are found, checked and counted

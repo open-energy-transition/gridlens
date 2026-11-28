@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, Search, X } from 'lucide-react';
 import { Link, PAGES, SECTIONS, slug, type Route } from '../../lib/router';
 import { TOOLS } from '../../lib/tools';
 import ToolLogo from '../common/ToolLogo';
 import GitHubIcon from '../common/GitHubIcon';
+import AskBox from '../common/AskBox';
 
 const REPO = 'https://github.com/open-energy-transition/gridlens';
 export const SUGGEST_URL = `${REPO}/issues/new/choose`;
@@ -29,7 +30,6 @@ const TOP = [
   { path: '/', label: 'Overview' },
   { path: '/organizations', label: 'Organizations' },
   { path: '/projects', label: 'Projects & data' },
-  { path: '/ask', label: 'Ask' },
 ];
 const ABOUT = PAGES.filter((p) => p.path.startsWith('/about'));
 const SORTED_TOOLS = [...TOOLS].sort((a, b) => Number(b.license === 'open_source') - Number(a.license === 'open_source') || a.name.localeCompare(b.name));
@@ -123,11 +123,18 @@ export default function Shell({ route, children }: { route: Route; children: Rea
             </Dropdown>
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            {route.page !== '/ask' && <AskBox variant="header" />}
+            {route.page !== '/ask' && (
+              <Link href="/ask" aria-label="Ask GridLens a question"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-ink-300 hover:bg-ink-900 hover:text-ink-100 md:hidden">
+                <Search size={18} />
+              </Link>
+            )}
             <a
               href={SUGGEST_URL}
               target="_blank"
               rel="noreferrer"
-              className="hidden rounded-full border border-ink-700 px-3.5 py-1.5 text-sm text-ink-200 transition-colors hover:border-brand-500/70 hover:text-ink-50 sm:block"
+              className="hidden rounded-full border border-ink-700 px-3.5 py-1.5 text-sm text-ink-200 transition-colors hover:border-brand-500/70 hover:text-ink-50 xl:block"
             >
               Suggest an edit
             </a>
@@ -154,7 +161,7 @@ export default function Shell({ route, children }: { route: Route; children: Rea
           </div>
           <nav aria-label="Pages" className="h-[calc(100vh-3.5rem)] overflow-y-auto px-4 pb-10 pt-2">
             <ul className="space-y-1">
-              {TOP.map((p) => (
+              {[...TOP, { path: '/ask', label: 'Ask GridLens' }].map((p) => (
                 <li key={p.path}><Link href={p.path} onClick={() => setMenu(false)} className={`${navClass(route.page === p.path)} py-2.5 text-base`}>{p.label}</Link></li>
               ))}
             </ul>

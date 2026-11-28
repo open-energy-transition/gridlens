@@ -1,5 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowUpRight, Cpu, Lock, Search } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ArrowUpRight, Check, Copy, Cpu, Lock, Search, Sparkles } from 'lucide-react';
 import type { CatalogueRecord } from '../types';
 import { Link } from '../lib/router';
 import { filtersToSearch } from '../lib/filterParams';
@@ -35,6 +35,17 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const answer = useMemo(() => (query ? runQuery(catalogue, query) : null), [catalogue, query]);
+  const field = useRef<HTMLInputElement>(null);
+  const askRef = useRef<(q: string) => void>(() => {});
+  askRef.current = (q) => { void ask(q); };
+
+  useEffect(() => {
+    if (!question) field.current?.focus();
+    const onAsk = (e: Event) => askRef.current((e as CustomEvent<string>).detail);
+    window.addEventListener('gridlens:ask', onAsk);
+    return () => window.removeEventListener('gridlens:ask', onAsk);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function ask(text: string, e?: FormEvent) {
     e?.preventDefault();
@@ -70,6 +81,7 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
           <span className="sr-only">Your question</span>
           <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500" />
           <input
+            ref={field}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="e.g. Which regulators use PLEXOS in Africa?"
@@ -90,6 +102,8 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
 
       <AiPanel provider={provider} useAi={useAi} setUseAi={setUseAi}
         setProvider={(p) => { setProvider(p); if (p) sessionStorage.setItem(STORE, JSON.stringify(p)); else sessionStorage.removeItem(STORE); }} />
+
+      <OwnAssistant />
 
       {error && <p role="alert" className="mt-6 max-w-3xl rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">{error}</p>}
 
@@ -191,6 +205,33 @@ function AiPanel({ provider, setProvider, useAi, setUseAi }: {
             className="rounded-lg border border-ink-700 px-4 py-2 text-sm text-ink-200 hover:border-ink-500">Disconnect and forget key</button>
         )}
       </div>
+    </details>
+  );
+}
+
+const PROMPT = `You answer questions about GridLens (https://gridlens.org), an open record of which energy-system and grid modelling tools organizations use. First read https://gridlens.org/llms.txt, then load the projects file it links (JSON or CSV) and analyse it with code.
+Rules: count and list only what is in the data, never from memory; organizations with role "subject_of_study" are not users; give the source link of every project you mention; say so when nothing matches.
+My question: `;
+
+/** For readers who prefer their own assistant: a prompt that points it at the data and the counting rules. */
+function OwnAssistant() {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    await navigator.clipboard.writeText(PROMPT);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+  return (
+    <details className="mt-4 max-w-3xl rounded-2xl border border-ink-800/80 bg-ink-950/60 p-5">
+      <summary className="flex cursor-pointer items-center gap-2 text-ink-100"><Sparkles size={17} /> Use GridLens in ChatGPT, Claude or another assistant</summary>
+      <p className="mt-3 text-sm text-ink-400">
+        Copy this prompt into an assistant that can read web pages and run code, then add your question. It points the assistant
+        at the data (described in <a href="/llms.txt" target="_blank" rel="noreferrer" className="text-brand-300 hover:text-brand-200">llms.txt</a>) and at the rules GridLens counts by.
+      </p>
+      <pre className="mt-3 whitespace-pre-wrap rounded-lg border border-ink-800 bg-ink-900/70 p-3 text-xs leading-relaxed text-ink-300">{PROMPT}</pre>
+      <button type="button" onClick={copy} className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-ink-700 px-3 py-1.5 text-sm text-ink-200 hover:border-ink-500">
+        {copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy prompt</>}
+      </button>
     </details>
   );
 }
