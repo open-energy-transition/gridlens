@@ -1,0 +1,321 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ArrowUpRight, Check, Copy, Cpu, Lock, Search, Sparkles } from 'lucide-react';
+import type { CatalogueRecord } from '../types';
+import { Link } from '../lib/router';
+import { filtersToSearch } from '../lib/filterParams';
+import { buildOrgIndex, describe, parseQuestion, runCompare, runQuery, type AskQuery, type CompareColumn } from '../lib/ask';
+import { PRESETS, interpret, type Provider } from '../lib/askAi';
+import { isLoveQuestion, LOVE_QUESTION } from '../lib/love';
+import { isOpenSource } from '../lib/tools';
+import LoveHearts from '../components/common/LoveHearts';
+
+const EXAMPLES = [
+  LOVE_QUESTION,
+  'Which regulators use PLEXOS in Africa?',
+  'Which open-source tools are used for transmission planning in Europe?',
+  'Who uses PyPSA in India?',
+  'How many grid operators use PowerFactory since 2020?',
+  'Which tools are used for resource adequacy in the United States?',
+  'What does Eskom use?',
+  'Where are open-source tools used outside Europe?',
+  'PSS/E projects per year',
+  'PLEXOS vs PyPSA in Germany',
+];
+
+const STORE = 'gridlens-ask-provider';
+
+function loadProvider(): Provider | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(STORE) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+/** Ask the catalogue in plain words. Answers are computed in the browser; an AI is optional and the reader's own. */
+export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
+  const countries = useMemo(() => [...new Set(catalogue.flatMap((r) => r.countries))].sort(), [catalogue]);
+  const orgs = useMemo(() => buildOrgIndex(catalogue), [catalogue]);
+  const read = (q: string) => parseQuestion(q, countries, new Date().getFullYear(), orgs);
+  const [question, setQuestion] = useState(() => new URLSearchParams(window.location.search).get('ask') ?? '');
+  const [love, setLove] = useState(() => isLoveQuestion(question));
+  const [hearts, setHearts] = useState(love);
+  const [query, setQuery] = useState<AskQuery | null>(() => (question && !love ? read(question) : null));
+  const openProjects = useMemo(() => catalogue.filter((r) => isOpenSource(r.tool_name)).length, [catalogue]);
+  const [provider, setProvider] = useState<Provider | null>(loadProvider);
+  const [useAi, setUseAi] = useState(() => loadProvider() !== null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const answer = useMemo(() => (query ? runQuery(catalogue, query) : null), [catalogue, query]);
+  const columns = useMemo(() => (query?.compare ? runCompare(catalogue, query) : []), [catalogue, query]);
+  const field = useRef<HTMLInputElement>(null);
+  const askRef = useRef<(q: string) => void>(() => {});
+  askRef.current = (q) => { void ask(q); };
+
+  useEffect(() => {
+    if (!question) field.current?.focus();
+    const onAsk = (e: Event) => askRef.current((e as CustomEvent<string>).detail);
+    window.addEventListener('gridlens:ask', onAsk);
+    return () => window.removeEventListener('gridlens:ask', onAsk);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function ask(text: string, e?: FormEvent) {
+    e?.preventDefault();
+    const q = text.trim();
+    if (!q) return;
+    setQuestion(q);
+    setError('');
+    window.history.replaceState(null, '', `/ask?ask=${encodeURIComponent(q)}`);
+    setLove(isLoveQuestion(q));
+    if (isLoveQuestion(q)) {
+      setQuery(null);
+      setHearts(true);
+      requestAnimationFrame(() => document.getElementById('love')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      return;
+    }
+    if (useAi && provider) {
+      setBusy(true);
+      try {
+        setQuery(await interpret(q, provider, countries, orgs));
+      } catch (err) {
+        setError(`${(err as Error).message} Answered with keyword search instead.`);
+        setQuery(read(q));
+      } finally {
+        setBusy(false);
+      }
+    } else setQuery(read(q));
+  }
+
+  const maxGroup = answer?.groups[0]?.count ?? 1;
+  return (
+    <div className="pt-10 md:pt-14">
+      <h1 className="font-display text-5xl text-ink-50">Ask GridLens</h1>
+      <p className="mt-4 max-w-2xl text-lg text-ink-300">
+        Ask about tools, organizations, countries and decisions. Answers are counted from the catalogue in your browser and link to
+        their sources; your question is not sent anywhere unless you connect your own AI below.
+      </p>
+
+      <form onSubmit={(e) => ask(question, e)} className="mt-8 flex max-w-3xl gap-2">
+        <label className="relative flex-1">
+          <span className="sr-only">Your question</span>
+          <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500" />
+          <input
+            ref={field}
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="e.g. Which regulators use PLEXOS in Africa?"
+            className="w-full rounded-xl border border-ink-700 bg-ink-900/80 py-3 pl-10 pr-3 text-ink-50 placeholder:text-ink-500 focus:border-brand-400 focus:outline-none"
+          />
+        </label>
+        <button type="submit" disabled={busy} className="rounded-xl bg-brand-500 px-5 font-medium text-ink-950 hover:bg-brand-400 disabled:opacity-60">
+          {busy ? 'Asking…' : 'Ask'}
+        </button>
+      </form>
+      <div className="mt-3 flex max-w-3xl flex-wrap gap-2">
+        {EXAMPLES.map((x) => (
+          <button key={x} type="button" onClick={() => ask(x)} className="rounded-full border border-ink-800 px-3 py-1 text-sm text-ink-300 hover:border-ink-600 hover:text-ink-100">
+            {x}
+          </button>
+        ))}
+      </div>
+
+      <AiPanel provider={provider} useAi={useAi} setUseAi={setUseAi}
+        setProvider={(p) => { setProvider(p); if (p) sessionStorage.setItem(STORE, JSON.stringify(p)); else sessionStorage.removeItem(STORE); }} />
+
+      <OwnAssistant />
+
+      {error && <p role="alert" className="mt-6 max-w-3xl rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">{error}</p>}
+
+      {hearts && <LoveHearts onDone={() => setHearts(false)} />}
+      {love && (
+        <section id="love" aria-live="polite" className="mt-10 max-w-3xl rounded-2xl border border-pink-400/30 bg-pink-500/[0.07] p-6">
+          <p className="font-display text-6xl text-pink-200">Yes. <span className="text-pink-400">♥</span></p>
+          <p className="mt-4 text-ink-200">
+            {openProjects.toLocaleString('en')} projects in GridLens use an open-source tool, built and shared by people who wanted the grid to be
+            modelled in the open. <button type="button" onClick={() => setHearts(true)} className="text-pink-300 underline decoration-pink-500/50 underline-offset-4 hover:text-pink-200">More hearts</button>
+          </p>
+          <Link href="/ask?ask=Which%20open-source%20tools%20are%20used%20most%3F" onClick={() => setTimeout(() => window.dispatchEvent(new CustomEvent('gridlens:ask', { detail: 'Which open-source tools are used most?' })))}
+            className="mt-4 inline-flex items-center gap-1 text-sm text-brand-300 hover:text-brand-200">See which open-source tools are used most <ArrowUpRight size={15} /></Link>
+        </section>
+      )}
+
+      {answer && query && !answer.understood && (
+        <section aria-live="polite" className="mt-10 max-w-3xl rounded-2xl border border-ink-800/80 bg-ink-950/85 p-6">
+          <p className="text-xl text-ink-50">I couldn’t find a tool, place, organization, topic or year in this question.</p>
+          <p className="mt-3 text-sm text-ink-400">
+            Name at least one of them, for example a tool (PLEXOS, PyPSA), a country or region (Chile, Africa), an organization
+            (Eskom, AEMO), a kind of organization (regulators, universities) or a purpose (transmission planning, resource adequacy).
+            Freer wording works when you connect your own AI below.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {EXAMPLES.slice(0, 3).map((x) => (
+              <button key={x} type="button" onClick={() => ask(x)} className="rounded-full border border-ink-800 px-3 py-1 text-sm text-ink-300 hover:border-ink-600 hover:text-ink-100">{x}</button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {answer && query && answer.understood && (
+        <section aria-live="polite" className="mt-10 max-w-4xl rounded-2xl border border-ink-800/80 bg-ink-950/85 p-6">
+          <p className="text-xl text-ink-50">
+            {columns.length ? columns.map((c) => `${c.label}: ${c.answer.projects.toLocaleString('en')} project${c.answer.projects === 1 ? '' : 's'}`).join(' · ') : answer.sentence}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-ink-500">Read as:</span>
+            {describe(query).map((c) => <span key={c} className="rounded-full bg-ink-800 px-3 py-1 text-ink-200">{c}</span>)}
+            {!describe(query).length && <span className="text-ink-400">the whole catalogue</span>}
+            <Link href={`/projects${filtersToSearch(query.organizations?.length === 1 ? { ...query.filters, search: query.organizations[0] } : query.filters) || '?years=All'}`} className="ml-auto inline-flex items-center gap-1 text-brand-300 hover:text-brand-200">
+              Open these projects <ArrowUpRight size={15} />
+            </Link>
+          </div>
+
+          {columns.length > 0 && <Compare columns={columns} />}
+
+          {!columns.length && answer.groups.length > 0 && (
+            <ol className="mt-6 space-y-1.5">
+              {answer.groups.slice(0, 12).map((g) => (
+                <li key={g.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,14rem)_1fr_3rem]">
+                  <span className="truncate text-ink-200" title={g.label}>{g.label}</span>
+                  <span className="text-right tabular-nums text-ink-400 sm:order-last">{g.count}</span>
+                  <span className="col-span-2 h-2 rounded-full bg-brand-400/70 sm:col-span-1" style={{ width: `${Math.max(2, (g.count / maxGroup) * 100)}%` }} />
+                </li>
+              ))}
+              {answer.groups.length > 12 && <li className="text-sm text-ink-500">and {answer.groups.length - 12} more</li>}
+            </ol>
+          )}
+
+          {answer.examples.length > 0 && (
+            <>
+              <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-ink-500">Examples with sources</h2>
+              <ul className="mt-3 divide-y divide-ink-800/80">
+                {answer.examples.map((r) => (
+                  <li key={r.project_id} className="py-3">
+                    <p className="text-ink-100">{r.project_title || r.source_title}</p>
+                    <p className="mt-0.5 text-sm text-ink-400">
+                      {r.tool_name} · {r.organizations.slice(0, 3).map((o) => o.name).join(', ')} · {r.country_label}{r.year ? ` · ${r.year}` : ''}
+                    </p>
+                    {r.sources[0]?.link && (
+                      <a href={r.sources[0].link.split(';')[0]} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-sm text-brand-300 hover:text-brand-200">
+                        Source <ArrowUpRight size={14} />
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function AiPanel({ provider, setProvider, useAi, setUseAi }: {
+  provider: Provider | null; setProvider: (p: Provider | null) => void; useAi: boolean; setUseAi: (v: boolean) => void;
+}) {
+  const [preset, setPreset] = useState(() => Math.max(0, PRESETS.findIndex((p) => p.label === provider?.label)));
+  const p = PRESETS[preset];
+  const [baseUrl, setBaseUrl] = useState(provider?.baseUrl ?? p.baseUrl);
+  const [model, setModel] = useState(provider?.model ?? p.model);
+  const [apiKey, setApiKey] = useState(provider?.apiKey ?? '');
+
+  function pick(i: number) {
+    setPreset(i);
+    setBaseUrl(PRESETS[i].baseUrl);
+    setModel(PRESETS[i].model);
+  }
+  const field = 'mt-1 w-full rounded-lg border border-ink-700 bg-ink-900/80 px-3 py-2 text-sm text-ink-50 focus:border-brand-400 focus:outline-none';
+  return (
+    <details className="mt-8 max-w-3xl rounded-2xl border border-ink-800/80 bg-ink-950/60 p-5" open={useAi}>
+      <summary className="flex cursor-pointer items-center gap-2 text-ink-100">
+        <Cpu size={17} /> Connect your own AI (optional)
+        {provider && useAi && <span className="ml-2 rounded-full bg-brand-500/15 px-2 py-0.5 text-xs text-brand-200">{provider.label}</span>}
+      </summary>
+      <p className="mt-3 text-sm text-ink-400">
+        Without an AI, questions are read by keywords. An AI understands freer wording. It only chooses the filters; the numbers and
+        projects still come from the catalogue. Your browser talks to the AI directly: GridLens has no server and never sees your
+        question or key. The key is kept only in this browser tab.
+      </p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <label className="text-sm text-ink-300 sm:col-span-2">AI
+          <select value={preset} onChange={(e) => pick(Number(e.target.value))} className={field}>
+            {PRESETS.map((x, i) => <option key={x.label} value={i}>{x.label}{x.local ? ' (stays on your computer)' : ''}</option>)}
+          </select>
+        </label>
+        <label className="text-sm text-ink-300">Address<input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} className={field} /></label>
+        <label className="text-sm text-ink-300">Model<input value={model} onChange={(e) => setModel(e.target.value)} className={field} /></label>
+        <label className="text-sm text-ink-300 sm:col-span-2">Key{p.needsKey ? '' : ' (if your server needs one)'}
+          <input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} className={field} />
+        </label>
+      </div>
+      <p className="mt-3 flex items-start gap-2 text-xs text-ink-500"><Lock size={13} className="mt-0.5 shrink-0" />{p.hint}</p>
+      <div className="mt-4 flex gap-2">
+        <button type="button" onClick={() => { setProvider({ kind: p.kind, label: p.label, baseUrl, model, apiKey }); setUseAi(true); }}
+          className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-ink-950 hover:bg-brand-400">Use this AI</button>
+        {provider && (
+          <button type="button" onClick={() => { setProvider(null); setUseAi(false); setApiKey(''); }}
+            className="rounded-lg border border-ink-700 px-4 py-2 text-sm text-ink-200 hover:border-ink-500">Disconnect and forget key</button>
+        )}
+      </div>
+    </details>
+  );
+}
+
+const PROMPT = `You answer questions about GridLens (https://gridlens.org), an open record of which energy-system and grid modelling tools organizations use. First read https://gridlens.org/llms.txt, then load the projects file it links (JSON or CSV) and analyse it with code.
+Rules: count and list only what is in the data, never from memory; organizations with role "subject_of_study" are not users; give the source link of every project you mention; say so when nothing matches.
+My question: `;
+
+/** For readers who prefer their own assistant: a prompt that points it at the data and the counting rules. */
+function OwnAssistant() {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    await navigator.clipboard.writeText(PROMPT);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+  return (
+    <details className="mt-4 max-w-3xl rounded-2xl border border-ink-800/80 bg-ink-950/60 p-5">
+      <summary className="flex cursor-pointer items-center gap-2 text-ink-100"><Sparkles size={17} /> Use GridLens in ChatGPT, Claude or another assistant</summary>
+      <p className="mt-3 text-sm text-ink-400">
+        Copy this prompt into an assistant that can read web pages and run code, then add your question. It points the assistant
+        at the data (described in <a href="/llms.txt" target="_blank" rel="noreferrer" className="text-brand-300 hover:text-brand-200">llms.txt</a>) and at the rules GridLens counts by.
+      </p>
+      <pre className="mt-3 whitespace-pre-wrap rounded-lg border border-ink-800 bg-ink-900/70 p-3 text-xs leading-relaxed text-ink-300">{PROMPT}</pre>
+      <button type="button" onClick={copy} className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-ink-700 px-3 py-1.5 text-sm text-ink-200 hover:border-ink-500">
+        {copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy prompt</>}
+      </button>
+    </details>
+  );
+}
+
+/** Side by side: the same question for each compared tool, country or organization. */
+function Compare({ columns }: { columns: CompareColumn[] }) {
+  const list = (title: string, rows: { label: string; count: number }[]) => rows.length > 0 && (
+    <div className="mt-4">
+      <p className="text-xs uppercase tracking-wide text-ink-500">{title}</p>
+      <ol className="mt-1.5 space-y-1 text-sm">
+        {rows.map((r) => (
+          <li key={r.label} className="flex justify-between gap-3"><span className="truncate text-ink-200" title={r.label}>{r.label}</span><span className="tabular-nums text-ink-400">{r.count}</span></li>
+        ))}
+      </ol>
+    </div>
+  );
+  return (
+    <div className={`mt-6 grid gap-px overflow-hidden rounded-xl border border-ink-800/80 bg-ink-800/80 ${columns.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+      {columns.map((c) => (
+        <div key={c.label} className="bg-ink-950 p-4">
+          <p className="font-display text-2xl text-ink-50">{c.label}</p>
+          <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+            {[[c.answer.projects, 'projects'], [c.answer.organizations, 'organizations'], [c.answer.countries, 'countries']].map(([v, l]) => (
+              <div key={l} className="rounded-lg bg-ink-900/70 py-2"><dd className="text-lg tabular-nums text-ink-50">{Number(v).toLocaleString('en')}</dd><dt className="text-[11px] text-ink-500">{l}</dt></div>
+            ))}
+          </dl>
+          {list('Top organizations', c.orgs)}
+          {list('Top decisions', c.decisions)}
+          {list('Top countries', c.countries)}
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ export const PAGES = [
   { path: '/', label: 'Overview', title: 'GridLens — which tools model the grid, who uses them, and for which decisions' },
   { path: '/organizations', label: 'Organizations', title: 'Organizations · GridLens' },
   { path: '/projects', label: 'Projects & data', title: 'Projects & data · GridLens' },
+  { path: '/ask', label: 'Ask', title: 'Ask · GridLens' },
   { path: '/about', label: 'Methodology', title: 'About & methodology · GridLens' },
   { path: '/about/changelog', label: 'Changelog', title: 'Changelog · GridLens' },
   { path: '/about/contact', label: 'Contact', title: 'Contact · GridLens' },
@@ -35,6 +36,14 @@ export interface Route {
   page: PagePath;
   /** Tool profile: /tools/<slug>. */
   tool?: string;
+}
+
+/** Opens the Ask page with a question; an Ask page that is already open answers it in place. */
+export function goAsk(question: string) {
+  const q = question.trim();
+  if (!q) return;
+  if (window.location.pathname === '/ask') window.dispatchEvent(new CustomEvent('gridlens:ask', { detail: q }));
+  else navigate(`/ask?ask=${encodeURIComponent(q)}`);
 }
 
 /** Route for a path; unknown paths show the overview. */

@@ -12,6 +12,7 @@ import Momentum from '../sections/Momentum';
 import Geographic from '../sections/Geographic';
 import GridDecisions from '../sections/GridDecisions';
 import Builders from '../sections/Builders';
+import AskBox from '../components/common/AskBox';
 import { usersOf } from '../lib/orgTypes';
 
 const THIS_YEAR = new Date().getFullYear();
@@ -100,6 +101,7 @@ export default function Overview({ catalogue }: { catalogue: CatalogueRecord[] }
           GridLens collects public evidence of which energy system models grid operators, utilities, regulators,
           consultancies and researchers use, from PLEXOS to PyPSA.
         </p>
+        <AskBox variant="hero" />
         <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-6 sm:flex sm:flex-wrap sm:gap-x-12">
           {[
             [facts.projects.toLocaleString('en'), 'projects'],
