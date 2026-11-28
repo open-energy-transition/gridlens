@@ -1,7 +1,7 @@
 import { describe as group, it, expect } from 'vitest';
 import catalogueData from '../data/catalogue.json';
 import type { CatalogueRecord } from '../types';
-import { buildOrgIndex, describe, findOrgs, parseQuestion, queryFromJson, runQuery, REGIONS } from './ask';
+import { buildOrgIndex, describe, findOrgs, parseQuestion, queryFromJson, runCompare, runQuery, REGIONS } from './ask';
 import { valuesOf } from './multi';
 
 const catalogue = catalogueData as CatalogueRecord[];
@@ -141,5 +141,21 @@ group('years and exclusions', () => {
     expect(valuesOf(q.filters.country)).not.toContain('Germany');
     expect([q.yearFrom, q.yearTo]).toEqual([2018, 2022]);
     expect(q.organizations?.some((n) => n.startsWith('Eskom'))).toBe(true);
+  });
+});
+
+group('comparison', () => {
+  it('puts compared tools side by side', () => {
+    const q = ask('PLEXOS vs PyPSA in Germany');
+    expect(q.compare).toEqual({ by: 'tool', values: ['PLEXOS', 'PyPSA'] });
+    const cols = runCompare(catalogue, q, 2026);
+    expect(cols.map((c) => c.label)).toEqual(['PLEXOS', 'PyPSA']);
+    expect(cols.every((c) => c.answer.records.every((r) => r.tool_name === c.label))).toBe(true);
+    expect(cols[0].answer.projects + cols[1].answer.projects).toBe(runQuery(catalogue, q, 2026).projects);
+  });
+
+  it('compares countries, and only when asked to', () => {
+    expect(ask('Compare PyPSA use in Germany and France').compare).toEqual({ by: 'country', values: ['Germany', 'France'] });
+    expect(ask('Who uses PLEXOS or PyPSA in Chile?').compare).toBeUndefined();
   });
 });

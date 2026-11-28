@@ -43,6 +43,7 @@ export function systemPrompt(countries: string[]): string {
     ' "organization_types": [...], "decisions": [...], "license": "open_source" | "proprietary", "year_from": 2020, "year_to": 2024, "group_by": "..."}',
     'organizations: names or short forms of specific organizations the question mentions (e.g. "Eskom", "AEMO"), as written.',
     'exclude_region / exclude_countries: for "outside …", "except …". year_from/year_to: inclusive; "in 2023" sets both.',
+    'compare_by: "tool" | "country" | "organization" when the question compares two or more of them (list them in that field).',
     `tools (name: developer, licence): ${TOOLS.map((t) => `${t.name}: ${t.vendor}, ${t.license.replace('_', ' ')}`).join('; ')}`,
     `region (use instead of countries for a continent or region): ${Object.keys(REGIONS).join(', ')}`,
     `organization_types: ${ORG_GROUPS.filter((g) => g.id !== 'other').map((g) => `${g.id} (${g.label})`).join(', ')}`,

@@ -29,6 +29,8 @@ export interface AskQuery {
   /** Year bounds; the start also sets filters.period so the Projects link keeps it. */
   yearFrom?: number;
   yearTo?: number;
+  /** "PLEXOS vs PyPSA": the values to put side by side, one column each. */
+  compare?: { by: 'tool' | 'country' | 'organization'; values: string[] };
 }
 
 /** Organization names and the words that refer to them in a question. */
@@ -258,13 +260,45 @@ export function parseQuestion(question: string, countries: string[], thisYear = 
   else if (/\b(commercial|proprietary)\b/i.test(q)) filters.license = 'proprietary';
 
   const { from, to } = yearsIn(q, thisYear);
+  const comparing = /\b(vs\.?|versus|compare[ds]?|comparison|difference between|differ)\b/i.test(q);
+  const compare = !comparing ? undefined
+    : tools.length >= 2 ? { by: 'tool' as const, values: tools }
+    : organizations.length >= 2 ? { by: 'organization' as const, values: organizations }
+    : !place.region && place.list.length >= 2 && !left.size ? { by: 'country' as const, values: place.list }
+    : undefined;
   if (from) filters.period = String(Math.max(1, thisYear - from + 1));
   return {
     filters, groupBy: groupByOf(q, tools.length > 0, organizations.length > 0),
     region: filters.country !== 'All' ? place.region : undefined,
     excluded: left.size ? out.region ?? out.list.join(', ') : undefined,
-    organizations: organizations.length ? organizations : undefined, yearFrom: from, yearTo: to,
+    organizations: organizations.length ? organizations : undefined, yearFrom: from, yearTo: to, compare,
   };
+}
+
+export interface CompareColumn {
+  label: string;
+  answer: AskAnswer;
+  orgs: { label: string; count: number }[];
+  decisions: { label: string; count: number }[];
+  countries: { label: string; count: number }[];
+}
+
+/** One column per compared value, each the same question narrowed to that value. */
+export function runCompare(catalogue: CatalogueRecord[], query: AskQuery, thisYear = new Date().getFullYear()): CompareColumn[] {
+  if (!query.compare) return [];
+  return query.compare.values.map((v) => {
+    const by = query.compare!.by;
+    const q: AskQuery = {
+      ...query, compare: undefined, groupBy: null,
+      filters: { ...query.filters, ...(by === 'tool' ? { toolName: v } : by === 'country' ? { country: v } : {}) },
+      organizations: by === 'organization' ? [v] : query.organizations,
+    };
+    const answer = runQuery(catalogue, q, thisYear);
+    const top = (g: GroupBy) => runQuery(catalogue, { ...q, groupBy: g }, thisYear).groups.slice(0, 5);
+    const oneCountry = by === 'country' || valuesOf(query.filters.country).length === 1;
+    return { label: v, answer, orgs: top('organization'), decisions: top('decision').filter((d) => d.label !== 'Not specified'),
+      countries: oneCountry ? [] : top('country') };
+  });
 }
 
 /** Whether the query narrows the catalogue at all; a bare "group by" does not count. */
@@ -356,7 +390,8 @@ export function describe(query: AskQuery, thisYear = new Date().getFullYear()): 
   else if (from) chips.push(`Since ${from}`);
   else if (to) chips.push(`Up to ${to}`);
   else chips.push('All years');
-  if (query.groupBy) chips.push(`By ${GROUP_NOUN[query.groupBy]}`);
+  if (query.compare) chips.push(`Compare ${query.compare.values.join(' · ')}`);
+  else if (query.groupBy) chips.push(`By ${GROUP_NOUN[query.groupBy]}`);
   return chips;
 }
 
@@ -387,7 +422,10 @@ export function queryFromJson(raw: unknown, countries: string[], thisYear = new 
   const yearTo = year(o.year_to);
   if (yearFrom) filters.period = String(thisYear - yearFrom + 1);
   const groupBy = keep(o.group_by, GROUP_BY)[0] as GroupBy | undefined;
+  const cmp = keep(o.compare_by, ['tool', 'country', 'organization'])[0] as 'tool' | 'country' | 'organization' | undefined;
+  const cmpValues = cmp === 'tool' ? tools : cmp === 'country' ? named : cmp === 'organization' ? organizations : [];
   return {
+    compare: cmp && cmpValues.length >= 2 ? { by: cmp, values: cmpValues } : undefined,
     filters, groupBy: groupBy ?? null, region: !named.length ? region : undefined,
     excluded: left.size ? exRegion ?? [...left].join(', ') : undefined,
     organizations: organizations.length ? organizations : undefined, yearFrom, yearTo,

@@ -3,7 +3,7 @@ import { ArrowUpRight, Check, Copy, Cpu, Lock, Search, Sparkles } from 'lucide-r
 import type { CatalogueRecord } from '../types';
 import { Link } from '../lib/router';
 import { filtersToSearch } from '../lib/filterParams';
-import { buildOrgIndex, describe, parseQuestion, runQuery, type AskQuery } from '../lib/ask';
+import { buildOrgIndex, describe, parseQuestion, runCompare, runQuery, type AskQuery, type CompareColumn } from '../lib/ask';
 import { PRESETS, interpret, type Provider } from '../lib/askAi';
 
 const EXAMPLES = [
@@ -15,6 +15,7 @@ const EXAMPLES = [
   'What does Eskom use?',
   'Where are open-source tools used outside Europe?',
   'PSS/E projects per year',
+  'PLEXOS vs PyPSA in Germany',
 ];
 
 const STORE = 'gridlens-ask-provider';
@@ -39,6 +40,7 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const answer = useMemo(() => (query ? runQuery(catalogue, query) : null), [catalogue, query]);
+  const columns = useMemo(() => (query?.compare ? runCompare(catalogue, query) : []), [catalogue, query]);
   const field = useRef<HTMLInputElement>(null);
   const askRef = useRef<(q: string) => void>(() => {});
   askRef.current = (q) => { void ask(q); };
@@ -129,7 +131,9 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
 
       {answer && query && answer.understood && (
         <section aria-live="polite" className="mt-10 max-w-4xl rounded-2xl border border-ink-800/80 bg-ink-950/85 p-6">
-          <p className="text-xl text-ink-50">{answer.sentence}</p>
+          <p className="text-xl text-ink-50">
+            {columns.length ? columns.map((c) => `${c.label}: ${c.answer.projects.toLocaleString('en')} project${c.answer.projects === 1 ? '' : 's'}`).join(' · ') : answer.sentence}
+          </p>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
             <span className="text-ink-500">Read as:</span>
             {describe(query).map((c) => <span key={c} className="rounded-full bg-ink-800 px-3 py-1 text-ink-200">{c}</span>)}
@@ -139,7 +143,9 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
             </Link>
           </div>
 
-          {answer.groups.length > 0 && (
+          {columns.length > 0 && <Compare columns={columns} />}
+
+          {!columns.length && answer.groups.length > 0 && (
             <ol className="mt-6 space-y-1.5">
               {answer.groups.slice(0, 12).map((g) => (
                 <li key={g.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,14rem)_1fr_3rem]">
@@ -253,5 +259,36 @@ function OwnAssistant() {
         {copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy prompt</>}
       </button>
     </details>
+  );
+}
+
+/** Side by side: the same question for each compared tool, country or organization. */
+function Compare({ columns }: { columns: CompareColumn[] }) {
+  const list = (title: string, rows: { label: string; count: number }[]) => rows.length > 0 && (
+    <div className="mt-4">
+      <p className="text-xs uppercase tracking-wide text-ink-500">{title}</p>
+      <ol className="mt-1.5 space-y-1 text-sm">
+        {rows.map((r) => (
+          <li key={r.label} className="flex justify-between gap-3"><span className="truncate text-ink-200" title={r.label}>{r.label}</span><span className="tabular-nums text-ink-400">{r.count}</span></li>
+        ))}
+      </ol>
+    </div>
+  );
+  return (
+    <div className={`mt-6 grid gap-px overflow-hidden rounded-xl border border-ink-800/80 bg-ink-800/80 ${columns.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+      {columns.map((c) => (
+        <div key={c.label} className="bg-ink-950 p-4">
+          <p className="font-display text-2xl text-ink-50">{c.label}</p>
+          <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+            {[[c.answer.projects, 'projects'], [c.answer.organizations, 'organizations'], [c.answer.countries, 'countries']].map(([v, l]) => (
+              <div key={l} className="rounded-lg bg-ink-900/70 py-2"><dd className="text-lg tabular-nums text-ink-50">{Number(v).toLocaleString('en')}</dd><dt className="text-[11px] text-ink-500">{l}</dt></div>
+            ))}
+          </dl>
+          {list('Top organizations', c.orgs)}
+          {list('Top decisions', c.decisions)}
+          {list('Top countries', c.countries)}
+        </div>
+      ))}
+    </div>
   );
 }
