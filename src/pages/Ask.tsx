@@ -4,7 +4,7 @@ import type { CatalogueRecord } from '../types';
 import { Link } from '../lib/router';
 import { filtersToSearch } from '../lib/filterParams';
 import { buildOrgIndex, describe, parseQuestion, runCompare, runQuery, type AskQuery, type CompareColumn } from '../lib/ask';
-import { PRESETS, interpret, type Provider } from '../lib/askAi';
+import { PRESETS, interpret, summarize, type Provider, type Summary } from '../lib/askAi';
 import { isLoveQuestion, LOVE_QUESTION } from '../lib/love';
 import { isOpenSource } from '../lib/tools';
 import LoveHearts from '../components/common/LoveHearts';
@@ -48,6 +48,20 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
   const [error, setError] = useState('');
   const answer = useMemo(() => (query ? runQuery(catalogue, query) : null), [catalogue, query]);
   const columns = useMemo(() => (query?.compare ? runCompare(catalogue, query) : []), [catalogue, query]);
+  const [asked, setAsked] = useState('');
+  const [summary, setSummary] = useState<{ state: 'loading' | 'done' | 'error'; data?: Summary; error?: string } | null>(null);
+
+  // With an AI connected, a short cited summary of the projects found; the facts and counts below stay the page's own.
+  useEffect(() => {
+    setSummary(null);
+    if (!useAi || !provider || !query || !answer?.understood || !answer.projects || !asked) return;
+    const ctrl = new AbortController();
+    setSummary({ state: 'loading' });
+    summarize(asked, query, answer, provider, ctrl.signal)
+      .then((data) => setSummary({ state: 'done', data }))
+      .catch((err) => { if (!ctrl.signal.aborted) setSummary({ state: 'error', error: (err as Error).message }); });
+    return () => ctrl.abort();
+  }, [answer, query, asked, useAi, provider]);
   const field = useRef<HTMLInputElement>(null);
   const askRef = useRef<(q: string) => void>(() => {});
   askRef.current = (q) => { void ask(q); };
@@ -65,6 +79,7 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
     const q = text.trim();
     if (!q) return;
     setQuestion(q);
+    setAsked(q);
     setError('');
     window.history.replaceState(null, '', `/ask?ask=${encodeURIComponent(q)}`);
     setLove(isLoveQuestion(q));
@@ -161,6 +176,7 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
           <p className="text-xl text-ink-50">
             {columns.length ? columns.map((c) => `${c.label}: ${c.answer.projects.toLocaleString('en')} project${c.answer.projects === 1 ? '' : 's'}`).join(' · ') : answer.sentence}
           </p>
+          {summary && <AiSummary summary={summary} label={provider?.label ?? 'your AI'} total={answer.projects} />}
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
             <span className="text-ink-500">Read as:</span>
             {describe(query).map((c) => <span key={c} className="rounded-full bg-ink-800 px-3 py-1 text-ink-200">{c}</span>)}
@@ -316,6 +332,40 @@ function Compare({ columns }: { columns: CompareColumn[] }) {
           {list('Top countries', c.countries)}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** The AI's cited summary: every [n] links to a project the page found; the label says who wrote it. */
+function AiSummary({ summary, label, total }: { summary: { state: string; data?: Summary; error?: string }; label: string; total: number }) {
+  return (
+    <div className="mt-5 rounded-xl border border-brand-500/30 bg-brand-500/[0.06] p-4">
+      <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-brand-200">
+        <Sparkles size={14} /> AI summary · {label}
+      </p>
+      {summary.state === 'loading' && <p className="mt-2 animate-pulse text-sm text-ink-400">Summarising the projects found…</p>}
+      {summary.state === 'error' && <p className="mt-2 text-sm text-amber-200">No summary: {summary.error}</p>}
+      {summary.state === 'done' && summary.data && (
+        <>
+          <p className="mt-2 leading-relaxed text-ink-100">
+            {summary.data.parts.map((p, i) => p.ref
+              ? <a key={i} href={`#cite-${p.ref}`} className="ml-0.5 align-super text-[11px] text-brand-300 hover:text-brand-200">[{p.ref}]</a>
+              : <span key={i}>{p.text}</span>)}
+          </p>
+          {summary.data.cited.length > 0 && (
+            <ol className="mt-3 space-y-1 text-xs text-ink-400">
+              {summary.data.cited.map((r, i) => (
+                <li key={r.project_id} id={`cite-${i + 1}`}>
+                  [{i + 1}] {r.sources[0]?.link
+                    ? <a href={r.sources[0].link.split(';')[0]} target="_blank" rel="noreferrer" className="text-ink-300 underline decoration-ink-600 underline-offset-2 hover:text-ink-100">{r.project_title || r.source_title}</a>
+                    : r.project_title || r.source_title} · {r.tool_name} · {r.country_label}{r.year ? ` · ${r.year}` : ''}
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className="mt-3 text-[11px] text-ink-500">Written by your AI from the {Math.min(30, total)} most relevant of the {total.toLocaleString('en')} projects below. It can be wrong; the counts and sources below are GridLens’ own.</p>
+        </>
+      )}
     </div>
   );
 }
