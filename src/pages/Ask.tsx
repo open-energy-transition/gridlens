@@ -5,8 +5,12 @@ import { Link } from '../lib/router';
 import { filtersToSearch } from '../lib/filterParams';
 import { buildOrgIndex, describe, parseQuestion, runCompare, runQuery, type AskQuery, type CompareColumn } from '../lib/ask';
 import { PRESETS, interpret, type Provider } from '../lib/askAi';
+import { isLoveQuestion, LOVE_QUESTION } from '../lib/love';
+import { isOpenSource } from '../lib/tools';
+import LoveHearts from '../components/common/LoveHearts';
 
 const EXAMPLES = [
+  LOVE_QUESTION,
   'Which regulators use PLEXOS in Africa?',
   'Which open-source tools are used for transmission planning in Europe?',
   'Who uses PyPSA in India?',
@@ -34,7 +38,10 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
   const orgs = useMemo(() => buildOrgIndex(catalogue), [catalogue]);
   const read = (q: string) => parseQuestion(q, countries, new Date().getFullYear(), orgs);
   const [question, setQuestion] = useState(() => new URLSearchParams(window.location.search).get('ask') ?? '');
-  const [query, setQuery] = useState<AskQuery | null>(() => (question ? read(question) : null));
+  const [love, setLove] = useState(() => isLoveQuestion(question));
+  const [hearts, setHearts] = useState(love);
+  const [query, setQuery] = useState<AskQuery | null>(() => (question && !love ? read(question) : null));
+  const openProjects = useMemo(() => catalogue.filter((r) => isOpenSource(r.tool_name)).length, [catalogue]);
   const [provider, setProvider] = useState<Provider | null>(loadProvider);
   const [useAi, setUseAi] = useState(() => loadProvider() !== null);
   const [busy, setBusy] = useState(false);
@@ -60,6 +67,13 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
     setQuestion(q);
     setError('');
     window.history.replaceState(null, '', `/ask?ask=${encodeURIComponent(q)}`);
+    setLove(isLoveQuestion(q));
+    if (isLoveQuestion(q)) {
+      setQuery(null);
+      setHearts(true);
+      requestAnimationFrame(() => document.getElementById('love')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      return;
+    }
     if (useAi && provider) {
       setBusy(true);
       try {
@@ -112,6 +126,19 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
       <OwnAssistant />
 
       {error && <p role="alert" className="mt-6 max-w-3xl rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">{error}</p>}
+
+      {hearts && <LoveHearts onDone={() => setHearts(false)} />}
+      {love && (
+        <section id="love" aria-live="polite" className="mt-10 max-w-3xl rounded-2xl border border-pink-400/30 bg-pink-500/[0.07] p-6">
+          <p className="font-display text-6xl text-pink-200">Yes. <span className="text-pink-400">♥</span></p>
+          <p className="mt-4 text-ink-200">
+            {openProjects.toLocaleString('en')} projects in GridLens use an open-source tool, built and shared by people who wanted the grid to be
+            modelled in the open. <button type="button" onClick={() => setHearts(true)} className="text-pink-300 underline decoration-pink-500/50 underline-offset-4 hover:text-pink-200">More hearts</button>
+          </p>
+          <Link href="/ask?ask=Which%20open-source%20tools%20are%20used%20most%3F" onClick={() => setTimeout(() => window.dispatchEvent(new CustomEvent('gridlens:ask', { detail: 'Which open-source tools are used most?' })))}
+            className="mt-4 inline-flex items-center gap-1 text-sm text-brand-300 hover:text-brand-200">See which open-source tools are used most <ArrowUpRight size={15} /></Link>
+        </section>
+      )}
 
       {answer && query && !answer.understood && (
         <section aria-live="polite" className="mt-10 max-w-3xl rounded-2xl border border-ink-800/80 bg-ink-950/85 p-6">

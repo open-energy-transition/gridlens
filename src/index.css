@@ -266,3 +266,18 @@ body {
     scroll-behavior: auto;
   }
 }
+
+/* Ask page surprise: hearts rising and swaying over the screen. */
+@keyframes love-rise {
+  0% { transform: translate(0, 0) rotate(0deg) scale(0.6); opacity: 0; }
+  10% { opacity: 1; }
+  50% { transform: translate(calc(var(--drift) * 0.5), -55vh) rotate(var(--spin)) scale(1); }
+  100% { transform: translate(var(--drift), -115vh) rotate(calc(var(--spin) * -1)) scale(1.1); opacity: 0; }
+}
+.love-heart {
+  animation-name: love-rise;
+  animation-timing-function: cubic-bezier(0.25, 0.6, 0.4, 1);
+  animation-fill-mode: both;
+  text-shadow: 0 0 18px currentColor;
+  will-change: transform, opacity;
+}
