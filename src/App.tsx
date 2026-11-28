@@ -13,6 +13,7 @@ import Methodology from './pages/Methodology';
 import Changelog from './pages/Changelog';
 import Contact from './pages/Contact';
 import Legal from './pages/Legal';
+import Ask from './pages/Ask';
 
 const catalogue = catalogueData as CatalogueRecord[];
 
@@ -37,6 +38,7 @@ export default function App() {
           {route.page === '/tools' && <Tool tool={route.tool} />}
           {route.page === '/organizations' && <Organizations />}
           {route.page === '/projects' && <Projects />}
+          {route.page === '/ask' && <Ask catalogue={catalogue} />}
           {route.page === '/about' && <Methodology catalogue={catalogue} />}
           {route.page === '/about/changelog' && <Changelog />}
           {route.page === '/about/contact' && <Contact />}

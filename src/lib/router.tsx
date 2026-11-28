@@ -5,6 +5,7 @@ export const PAGES = [
   { path: '/', label: 'Overview', title: 'GridLens — which tools model the grid, who uses them, and for which decisions' },
   { path: '/organizations', label: 'Organizations', title: 'Organizations · GridLens' },
   { path: '/projects', label: 'Projects & data', title: 'Projects & data · GridLens' },
+  { path: '/ask', label: 'Ask', title: 'Ask · GridLens' },
   { path: '/about', label: 'Methodology', title: 'About & methodology · GridLens' },
   { path: '/about/changelog', label: 'Changelog', title: 'Changelog · GridLens' },
   { path: '/about/contact', label: 'Contact', title: 'Contact · GridLens' },

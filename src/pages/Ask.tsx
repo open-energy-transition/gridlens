@@ -1,0 +1,196 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import { ArrowUpRight, Cpu, Lock, Search } from 'lucide-react';
+import type { CatalogueRecord } from '../types';
+import { Link } from '../lib/router';
+import { filtersToSearch } from '../lib/filterParams';
+import { describe, parseQuestion, runQuery, type AskQuery } from '../lib/ask';
+import { PRESETS, interpret, type Provider } from '../lib/askAi';
+
+const EXAMPLES = [
+  'Which regulators use PLEXOS in Africa?',
+  'Which open-source tools are used for transmission planning in Europe?',
+  'Who uses PyPSA in India?',
+  'How many grid operators use PowerFactory since 2020?',
+  'Which tools are used for resource adequacy in the United States?',
+  'PSS/E projects per year',
+];
+
+const STORE = 'gridlens-ask-provider';
+
+function loadProvider(): Provider | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(STORE) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+/** Ask the catalogue in plain words. Answers are computed in the browser; an AI is optional and the reader's own. */
+export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
+  const countries = useMemo(() => [...new Set(catalogue.flatMap((r) => r.countries))].sort(), [catalogue]);
+  const [question, setQuestion] = useState(() => new URLSearchParams(window.location.search).get('ask') ?? '');
+  const [query, setQuery] = useState<AskQuery | null>(() => (question ? parseQuestion(question, countries) : null));
+  const [provider, setProvider] = useState<Provider | null>(loadProvider);
+  const [useAi, setUseAi] = useState(() => loadProvider() !== null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const answer = useMemo(() => (query ? runQuery(catalogue, query) : null), [catalogue, query]);
+
+  async function ask(text: string, e?: FormEvent) {
+    e?.preventDefault();
+    const q = text.trim();
+    if (!q) return;
+    setQuestion(q);
+    setError('');
+    window.history.replaceState(null, '', `/ask?ask=${encodeURIComponent(q)}`);
+    if (useAi && provider) {
+      setBusy(true);
+      try {
+        setQuery(await interpret(q, provider, countries));
+      } catch (err) {
+        setError(`${(err as Error).message} Answered with keyword search instead.`);
+        setQuery(parseQuestion(q, countries));
+      } finally {
+        setBusy(false);
+      }
+    } else setQuery(parseQuestion(q, countries));
+  }
+
+  const maxGroup = answer?.groups[0]?.count ?? 1;
+  return (
+    <div className="pt-10 md:pt-14">
+      <h1 className="font-display text-5xl text-ink-50">Ask GridLens</h1>
+      <p className="mt-4 max-w-2xl text-lg text-ink-300">
+        Ask about tools, organizations, countries and decisions. Answers are counted from the catalogue in your browser and link to
+        their sources; your question is not sent anywhere unless you connect your own AI below.
+      </p>
+
+      <form onSubmit={(e) => ask(question, e)} className="mt-8 flex max-w-3xl gap-2">
+        <label className="relative flex-1">
+          <span className="sr-only">Your question</span>
+          <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500" />
+          <input
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="e.g. Which regulators use PLEXOS in Africa?"
+            className="w-full rounded-xl border border-ink-700 bg-ink-900/80 py-3 pl-10 pr-3 text-ink-50 placeholder:text-ink-500 focus:border-brand-400 focus:outline-none"
+          />
+        </label>
+        <button type="submit" disabled={busy} className="rounded-xl bg-brand-500 px-5 font-medium text-ink-950 hover:bg-brand-400 disabled:opacity-60">
+          {busy ? 'Asking…' : 'Ask'}
+        </button>
+      </form>
+      <div className="mt-3 flex max-w-3xl flex-wrap gap-2">
+        {EXAMPLES.map((x) => (
+          <button key={x} type="button" onClick={() => ask(x)} className="rounded-full border border-ink-800 px-3 py-1 text-sm text-ink-300 hover:border-ink-600 hover:text-ink-100">
+            {x}
+          </button>
+        ))}
+      </div>
+
+      <AiPanel provider={provider} useAi={useAi} setUseAi={setUseAi}
+        setProvider={(p) => { setProvider(p); if (p) sessionStorage.setItem(STORE, JSON.stringify(p)); else sessionStorage.removeItem(STORE); }} />
+
+      {error && <p role="alert" className="mt-6 max-w-3xl rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">{error}</p>}
+
+      {answer && query && (
+        <section aria-live="polite" className="mt-10 max-w-4xl rounded-2xl border border-ink-800/80 bg-ink-950/85 p-6">
+          <p className="text-xl text-ink-50">{answer.sentence}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-ink-500">Read as:</span>
+            {describe(query).map((c) => <span key={c} className="rounded-full bg-ink-800 px-3 py-1 text-ink-200">{c}</span>)}
+            {!describe(query).length && <span className="text-ink-400">the whole catalogue</span>}
+            <Link href={`/projects${filtersToSearch(query.filters) || '?years=All'}`} className="ml-auto inline-flex items-center gap-1 text-brand-300 hover:text-brand-200">
+              Open these projects <ArrowUpRight size={15} />
+            </Link>
+          </div>
+
+          {answer.groups.length > 0 && (
+            <ol className="mt-6 space-y-1.5">
+              {answer.groups.slice(0, 12).map((g) => (
+                <li key={g.label} className="grid grid-cols-[minmax(0,14rem)_1fr_3rem] items-center gap-3 text-sm">
+                  <span className="truncate text-ink-200" title={g.label}>{g.label}</span>
+                  <span className="h-2 rounded-full bg-brand-400/70" style={{ width: `${Math.max(2, (g.count / maxGroup) * 100)}%` }} />
+                  <span className="text-right tabular-nums text-ink-400">{g.count}</span>
+                </li>
+              ))}
+              {answer.groups.length > 12 && <li className="text-sm text-ink-500">and {answer.groups.length - 12} more</li>}
+            </ol>
+          )}
+
+          {answer.examples.length > 0 && (
+            <>
+              <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-ink-500">Examples with sources</h2>
+              <ul className="mt-3 divide-y divide-ink-800/80">
+                {answer.examples.map((r) => (
+                  <li key={r.project_id} className="py-3">
+                    <p className="text-ink-100">{r.project_title || r.source_title}</p>
+                    <p className="mt-0.5 text-sm text-ink-400">
+                      {r.tool_name} · {r.organizations.slice(0, 3).map((o) => o.name).join(', ')} · {r.country_label}{r.year ? ` · ${r.year}` : ''}
+                    </p>
+                    {r.sources[0]?.link && (
+                      <a href={r.sources[0].link.split(';')[0]} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-sm text-brand-300 hover:text-brand-200">
+                        Source <ArrowUpRight size={14} />
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function AiPanel({ provider, setProvider, useAi, setUseAi }: {
+  provider: Provider | null; setProvider: (p: Provider | null) => void; useAi: boolean; setUseAi: (v: boolean) => void;
+}) {
+  const [preset, setPreset] = useState(() => Math.max(0, PRESETS.findIndex((p) => p.label === provider?.label)));
+  const p = PRESETS[preset];
+  const [baseUrl, setBaseUrl] = useState(provider?.baseUrl ?? p.baseUrl);
+  const [model, setModel] = useState(provider?.model ?? p.model);
+  const [apiKey, setApiKey] = useState(provider?.apiKey ?? '');
+
+  function pick(i: number) {
+    setPreset(i);
+    setBaseUrl(PRESETS[i].baseUrl);
+    setModel(PRESETS[i].model);
+  }
+  const field = 'mt-1 w-full rounded-lg border border-ink-700 bg-ink-900/80 px-3 py-2 text-sm text-ink-50 focus:border-brand-400 focus:outline-none';
+  return (
+    <details className="mt-8 max-w-3xl rounded-2xl border border-ink-800/80 bg-ink-950/60 p-5" open={useAi}>
+      <summary className="flex cursor-pointer items-center gap-2 text-ink-100">
+        <Cpu size={17} /> Connect your own AI (optional)
+        {provider && useAi && <span className="ml-2 rounded-full bg-brand-500/15 px-2 py-0.5 text-xs text-brand-200">{provider.label}</span>}
+      </summary>
+      <p className="mt-3 text-sm text-ink-400">
+        Without an AI, questions are read by keywords. An AI understands freer wording. It only chooses the filters; the numbers and
+        projects still come from the catalogue. Your browser talks to the AI directly: GridLens has no server and never sees your
+        question or key. The key is kept only in this browser tab.
+      </p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <label className="text-sm text-ink-300 sm:col-span-2">AI
+          <select value={preset} onChange={(e) => pick(Number(e.target.value))} className={field}>
+            {PRESETS.map((x, i) => <option key={x.label} value={i}>{x.label}{x.local ? ' (stays on your computer)' : ''}</option>)}
+          </select>
+        </label>
+        <label className="text-sm text-ink-300">Address<input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} className={field} /></label>
+        <label className="text-sm text-ink-300">Model<input value={model} onChange={(e) => setModel(e.target.value)} className={field} /></label>
+        <label className="text-sm text-ink-300 sm:col-span-2">Key{p.needsKey ? '' : ' (if your server needs one)'}
+          <input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} className={field} />
+        </label>
+      </div>
+      <p className="mt-3 flex items-start gap-2 text-xs text-ink-500"><Lock size={13} className="mt-0.5 shrink-0" />{p.hint}</p>
+      <div className="mt-4 flex gap-2">
+        <button type="button" onClick={() => { setProvider({ kind: p.kind, label: p.label, baseUrl, model, apiKey }); setUseAi(true); }}
+          className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-ink-950 hover:bg-brand-400">Use this AI</button>
+        {provider && (
+          <button type="button" onClick={() => { setProvider(null); setUseAi(false); setApiKey(''); }}
+            className="rounded-lg border border-ink-700 px-4 py-2 text-sm text-ink-200 hover:border-ink-500">Disconnect and forget key</button>
+        )}
+      </div>
+    </details>
+  );
+}

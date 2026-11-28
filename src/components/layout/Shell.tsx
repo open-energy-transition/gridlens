@@ -29,6 +29,7 @@ const TOP = [
   { path: '/', label: 'Overview' },
   { path: '/organizations', label: 'Organizations' },
   { path: '/projects', label: 'Projects & data' },
+  { path: '/ask', label: 'Ask' },
 ];
 const ABOUT = PAGES.filter((p) => p.path.startsWith('/about'));
 const SORTED_TOOLS = [...TOOLS].sort((a, b) => Number(b.license === 'open_source') - Number(a.license === 'open_source') || a.name.localeCompare(b.name));
