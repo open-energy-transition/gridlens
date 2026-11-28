@@ -3,7 +3,7 @@ import { ArrowUpRight, Check, Copy, Cpu, Lock, Search, Sparkles } from 'lucide-r
 import type { CatalogueRecord } from '../types';
 import { Link } from '../lib/router';
 import { filtersToSearch } from '../lib/filterParams';
-import { describe, parseQuestion, runQuery, type AskQuery } from '../lib/ask';
+import { buildOrgIndex, describe, parseQuestion, runQuery, type AskQuery } from '../lib/ask';
 import { PRESETS, interpret, type Provider } from '../lib/askAi';
 
 const EXAMPLES = [
@@ -12,6 +12,8 @@ const EXAMPLES = [
   'Who uses PyPSA in India?',
   'How many grid operators use PowerFactory since 2020?',
   'Which tools are used for resource adequacy in the United States?',
+  'What does Eskom use?',
+  'Where are open-source tools used outside Europe?',
   'PSS/E projects per year',
 ];
 
@@ -28,8 +30,10 @@ function loadProvider(): Provider | null {
 /** Ask the catalogue in plain words. Answers are computed in the browser; an AI is optional and the reader's own. */
 export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
   const countries = useMemo(() => [...new Set(catalogue.flatMap((r) => r.countries))].sort(), [catalogue]);
+  const orgs = useMemo(() => buildOrgIndex(catalogue), [catalogue]);
+  const read = (q: string) => parseQuestion(q, countries, new Date().getFullYear(), orgs);
   const [question, setQuestion] = useState(() => new URLSearchParams(window.location.search).get('ask') ?? '');
-  const [query, setQuery] = useState<AskQuery | null>(() => (question ? parseQuestion(question, countries) : null));
+  const [query, setQuery] = useState<AskQuery | null>(() => (question ? read(question) : null));
   const [provider, setProvider] = useState<Provider | null>(loadProvider);
   const [useAi, setUseAi] = useState(() => loadProvider() !== null);
   const [busy, setBusy] = useState(false);
@@ -57,14 +61,14 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
     if (useAi && provider) {
       setBusy(true);
       try {
-        setQuery(await interpret(q, provider, countries));
+        setQuery(await interpret(q, provider, countries, orgs));
       } catch (err) {
         setError(`${(err as Error).message} Answered with keyword search instead.`);
-        setQuery(parseQuestion(q, countries));
+        setQuery(read(q));
       } finally {
         setBusy(false);
       }
-    } else setQuery(parseQuestion(q, countries));
+    } else setQuery(read(q));
   }
 
   const maxGroup = answer?.groups[0]?.count ?? 1;
@@ -107,14 +111,30 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
 
       {error && <p role="alert" className="mt-6 max-w-3xl rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">{error}</p>}
 
-      {answer && query && (
+      {answer && query && !answer.understood && (
+        <section aria-live="polite" className="mt-10 max-w-3xl rounded-2xl border border-ink-800/80 bg-ink-950/85 p-6">
+          <p className="text-xl text-ink-50">I couldn’t find a tool, place, organization, topic or year in this question.</p>
+          <p className="mt-3 text-sm text-ink-400">
+            Name at least one of them, for example a tool (PLEXOS, PyPSA), a country or region (Chile, Africa), an organization
+            (Eskom, AEMO), a kind of organization (regulators, universities) or a purpose (transmission planning, resource adequacy).
+            Freer wording works when you connect your own AI below.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {EXAMPLES.slice(0, 3).map((x) => (
+              <button key={x} type="button" onClick={() => ask(x)} className="rounded-full border border-ink-800 px-3 py-1 text-sm text-ink-300 hover:border-ink-600 hover:text-ink-100">{x}</button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {answer && query && answer.understood && (
         <section aria-live="polite" className="mt-10 max-w-4xl rounded-2xl border border-ink-800/80 bg-ink-950/85 p-6">
           <p className="text-xl text-ink-50">{answer.sentence}</p>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
             <span className="text-ink-500">Read as:</span>
             {describe(query).map((c) => <span key={c} className="rounded-full bg-ink-800 px-3 py-1 text-ink-200">{c}</span>)}
             {!describe(query).length && <span className="text-ink-400">the whole catalogue</span>}
-            <Link href={`/projects${filtersToSearch(query.filters) || '?years=All'}`} className="ml-auto inline-flex items-center gap-1 text-brand-300 hover:text-brand-200">
+            <Link href={`/projects${filtersToSearch(query.organizations?.length === 1 ? { ...query.filters, search: query.organizations[0] } : query.filters) || '?years=All'}`} className="ml-auto inline-flex items-center gap-1 text-brand-300 hover:text-brand-200">
               Open these projects <ArrowUpRight size={15} />
             </Link>
           </div>
@@ -122,10 +142,10 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
           {answer.groups.length > 0 && (
             <ol className="mt-6 space-y-1.5">
               {answer.groups.slice(0, 12).map((g) => (
-                <li key={g.label} className="grid grid-cols-[minmax(0,14rem)_1fr_3rem] items-center gap-3 text-sm">
+                <li key={g.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,14rem)_1fr_3rem]">
                   <span className="truncate text-ink-200" title={g.label}>{g.label}</span>
-                  <span className="h-2 rounded-full bg-brand-400/70" style={{ width: `${Math.max(2, (g.count / maxGroup) * 100)}%` }} />
-                  <span className="text-right tabular-nums text-ink-400">{g.count}</span>
+                  <span className="text-right tabular-nums text-ink-400 sm:order-last">{g.count}</span>
+                  <span className="col-span-2 h-2 rounded-full bg-brand-400/70 sm:col-span-1" style={{ width: `${Math.max(2, (g.count / maxGroup) * 100)}%` }} />
                 </li>
               ))}
               {answer.groups.length > 12 && <li className="text-sm text-ink-500">and {answer.groups.length - 12} more</li>}

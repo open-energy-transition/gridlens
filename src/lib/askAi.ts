@@ -1,7 +1,7 @@
 import { DECISION_TYPES } from './insights';
 import { ORG_GROUPS } from './orgTypes';
 import { TOOLS } from './tools';
-import { GROUP_BY, REGIONS, queryFromJson, type AskQuery } from './ask';
+import { GROUP_BY, REGIONS, queryFromJson, type AskQuery, type OrgIndex } from './ask';
 
 /**
  * Optional AI for the Ask page: the reader's own model reads the question and proposes a query (filters only).
@@ -39,8 +39,10 @@ export function systemPrompt(countries: string[]): string {
     'You translate questions about GridLens into a JSON query. GridLens is a catalogue of projects in which organizations',
     'used energy-system and power-grid modelling tools. Do not answer the question; the app computes the answer from the data.',
     'Reply with one JSON object only, using only the allowed values below; leave a field out when the question does not say.',
-    '{"tools": [...], "countries": [...], "region": "...", "organization_types": [...], "decisions": [...],',
-    ' "license": "open_source" | "proprietary", "since_year": 2020, "group_by": "..."}',
+    '{"tools": [...], "organizations": [...], "countries": [...], "region": "...", "exclude_region": "...", "exclude_countries": [...],',
+    ' "organization_types": [...], "decisions": [...], "license": "open_source" | "proprietary", "year_from": 2020, "year_to": 2024, "group_by": "..."}',
+    'organizations: names or short forms of specific organizations the question mentions (e.g. "Eskom", "AEMO"), as written.',
+    'exclude_region / exclude_countries: for "outside …", "except …". year_from/year_to: inclusive; "in 2023" sets both.',
     `tools (name: developer, licence): ${TOOLS.map((t) => `${t.name}: ${t.vendor}, ${t.license.replace('_', ' ')}`).join('; ')}`,
     `region (use instead of countries for a continent or region): ${Object.keys(REGIONS).join(', ')}`,
     `organization_types: ${ORG_GROUPS.filter((g) => g.id !== 'other').map((g) => `${g.id} (${g.label})`).join(', ')}`,
@@ -59,7 +61,7 @@ function firstJson(text: string): unknown {
 }
 
 /** Ask the reader's model for a query; throws with a readable message on network, CORS or key problems. */
-export async function interpret(question: string, provider: Provider, countries: string[], signal?: AbortSignal): Promise<AskQuery> {
+export async function interpret(question: string, provider: Provider, countries: string[], orgs: OrgIndex, signal?: AbortSignal): Promise<AskQuery> {
   const system = systemPrompt(countries);
   const base = provider.baseUrl.replace(/\/+$/, '');
   let res: Response;
@@ -87,5 +89,5 @@ export async function interpret(question: string, provider: Provider, countries:
   const text: string = provider.kind === 'anthropic'
     ? (data.content ?? []).map((c: { text?: string }) => c.text ?? '').join('')
     : data.choices?.[0]?.message?.content ?? '';
-  return queryFromJson(firstJson(text.replace(/<think>[\s\S]*?<\/think>/g, '')), countries);
+  return queryFromJson(firstJson(text.replace(/<think>[\s\S]*?<\/think>/g, '')), countries, new Date().getFullYear(), orgs);
 }

@@ -1,11 +1,13 @@
 import { describe as group, it, expect } from 'vitest';
 import catalogueData from '../data/catalogue.json';
 import type { CatalogueRecord } from '../types';
-import { describe, parseQuestion, queryFromJson, runQuery, REGIONS } from './ask';
+import { buildOrgIndex, describe, findOrgs, parseQuestion, queryFromJson, runQuery, REGIONS } from './ask';
 import { valuesOf } from './multi';
 
 const catalogue = catalogueData as CatalogueRecord[];
 const countries = [...new Set(catalogue.flatMap((r) => r.countries))];
+const orgs = buildOrgIndex(catalogue);
+const ask = (q: string) => parseQuestion(q, countries, 2026, orgs);
 
 group('parseQuestion', () => {
   it('reads tool, organization type and region', () => {
@@ -78,5 +80,66 @@ group('queryFromJson', () => {
     expect(queryFromJson({ region: 'Oceania' }, countries).filters.country.split('|')).toEqual(
       REGIONS.Oceania.filter((c) => countries.includes(c)));
     expect(queryFromJson('nonsense', countries).filters.toolName).toBe('All');
+  });
+});
+
+group('organizations', () => {
+  it('finds organizations by name and short form', () => {
+    expect(findOrgs('What does Eskom use?', orgs).some((n) => n.startsWith('Eskom'))).toBe(true);
+    expect(findOrgs('Which tools does AEMO use?', orgs).some((n) => n.includes('(AEMO)'))).toBe(true);
+    expect(findOrgs('Which tools are used in the US?', orgs)).toEqual([]);
+  });
+
+  it('answers what one organization uses, by tool', () => {
+    const q = ask('What does Eskom use?');
+    expect(q.organizations?.some((n) => n.startsWith('Eskom'))).toBe(true);
+    expect(q.groupBy).toBe('tool');
+    const a = runQuery(catalogue, q, 2026);
+    expect(a.projects).toBeGreaterThan(0);
+    expect(a.records.every((r) => r.organizations.some((o) => q.organizations!.includes(o.name)))).toBe(true);
+    expect(a.organizations).toBeLessThanOrEqual(q.organizations!.length);
+  });
+});
+
+group('understanding', () => {
+  it('flags questions it cannot read', () => {
+    expect(runQuery(catalogue, ask('Tell me something interesting'), 2026).understood).toBe(false);
+    expect(runQuery(catalogue, ask('Who uses PyPSA?'), 2026).understood).toBe(true);
+  });
+
+  it('shows all years unless a year is asked for', () => {
+    expect(describe(ask('Who uses PyPSA?'), 2026)).toContain('All years');
+  });
+});
+
+group('years and exclusions', () => {
+  it('reads exact years, ranges and before', () => {
+    expect([ask('PLEXOS studies in 2023').yearFrom, ask('PLEXOS studies in 2023').yearTo]).toEqual([2023, 2023]);
+    expect([ask('PyPSA 2020-2024').yearFrom, ask('PyPSA 2020-2024').yearTo]).toEqual([2020, 2024]);
+    expect(ask('PyPSA between 2019 and 2021').yearTo).toBe(2021);
+    expect(ask('PSS/E before 2015').yearTo).toBe(2014);
+    expect(describe(ask('PLEXOS studies in 2023'), 2026)).toContain('In 2023');
+    const a = runQuery(catalogue, ask('PyPSA 2020-2024'), 2026);
+    expect(a.records.every((r) => r.year! >= 2020 && r.year! <= 2024)).toBe(true);
+  });
+
+  it('leaves out a region or country', () => {
+    const q = ask('Where is Balmorel used outside Europe?');
+    expect(q.excluded).toBe('Europe');
+    expect(valuesOf(q.filters.country)).not.toContain('Denmark');
+    expect(valuesOf(q.filters.country)).toContain('China');
+    const r = ask('Who uses PLEXOS in Asia except China?');
+    expect(valuesOf(r.filters.country)).toContain('India');
+    expect(valuesOf(r.filters.country)).not.toContain('China');
+    expect(describe(q)).toContain('Outside Europe');
+    expect(describe(r)).toContain('Asia except China');
+  });
+
+  it('takes the same from an AI proposal', () => {
+    const q = queryFromJson({ tools: ['Balmorel'], exclude_region: 'Europe', year_from: 2018, year_to: 2022, organizations: ['Eskom'] },
+      countries, 2026, orgs);
+    expect(valuesOf(q.filters.country)).not.toContain('Germany');
+    expect([q.yearFrom, q.yearTo]).toEqual([2018, 2022]);
+    expect(q.organizations?.some((n) => n.startsWith('Eskom'))).toBe(true);
   });
 });

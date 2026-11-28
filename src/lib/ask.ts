@@ -22,7 +22,17 @@ export interface AskQuery {
   groupBy: GroupBy | null;
   /** Region word the reader used ("Africa"), shown instead of the country list it stands for. */
   region?: string;
+  /** Region or countries the reader left out ("outside Europe"), shown as a chip. */
+  excluded?: string;
+  /** Organizations the question names (catalogue spellings). */
+  organizations?: string[];
+  /** Year bounds; the start also sets filters.period so the Projects link keeps it. */
+  yearFrom?: number;
+  yearTo?: number;
 }
+
+/** Organization names and the words that refer to them in a question. */
+export type OrgIndex = { name: string; keys: RegExp[] }[];
 
 export interface AskAnswer {
   records: CatalogueRecord[];
@@ -32,6 +42,8 @@ export interface AskAnswer {
   groups: { label: string; count: number }[];
   examples: CatalogueRecord[];
   sentence: string;
+  /** False when the question named nothing the catalogue knows: no tool, place, organization, topic or year. */
+  understood: boolean;
 }
 
 /** Countries of each region, in the dataset's spellings. */
@@ -121,53 +133,154 @@ function matches(text: string, patterns: [RegExp, string][]): string[] {
   return found;
 }
 
-function groupByOf(q: string, hasTool: boolean): GroupBy | null {
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+const STOP = new Set(['energy', 'power', 'grid', 'climate', 'research', 'government', 'national', 'electricity', 'ministry', 'university',
+  'institute', 'agency', 'commission', 'council', 'group', 'company', 'system', 'systems', 'transition', 'future', 'network', 'global',
+  'general', 'american', 'european', 'international', 'united', 'federal', 'state', 'public', 'central', 'southern', 'northern', 'eastern',
+  'western', 'new', 'royal', 'imperial', 'technical', 'open', 'smart', 'green', 'clean', 'renewable', 'sustainable', 'electric', 'electrical',
+  'department', 'office', 'school', 'center', 'centre', 'laboratory', 'association', 'foundation', 'bank', 'world', 'asian', 'african',
+  'danish', 'german', 'french', 'swiss', 'british', 'indian', 'chinese', 'japanese', 'korean', 'nordic', 'pacific', 'atlantic', 'regional',
+  'independent', 'transmission', 'distribution', 'generation', 'utility', 'market', 'markets', 'water', 'wind', 'solar', 'hydro', 'nuclear']);
+const NOT_ACRONYMS = new Set(['US', 'UK', 'EU', 'UN', 'IT', 'AI', 'OR', 'AND', 'THE', 'CEO', 'GW', 'MW', 'PV', 'TSO', 'DSO', 'ISO', 'RTO', 'IRP', 'NDC', 'EMT',
+  ...TOOLS.map((t) => t.name.toUpperCase())]);
+const LEGAL = /[\s,]+(holdings?|soc|ltd\.?|limited|inc\.?|llc|gmbh|s\.?\s?a\.?|s\.p\.a\.?|plc|ag|a\/?s|asa|oy|ab|b\.?v\.?|n\.?v\.?|co\.?|corp\.?|corporation|pty|sa de cv)\b\.?/gi;
+
+/** Names and short forms of the organizations in the catalogue: "Eskom Holdings SOC Ltd" → Eskom, "… (AEMO)" → AEMO. */
+export function buildOrgIndex(catalogue: CatalogueRecord[]): OrgIndex {
+  const names = [...new Set(catalogue.flatMap((r) => usersOf(r.organizations).map((o) => o.name)))];
+  const countries = new Set(catalogue.flatMap((r) => r.countries).map((c) => c.toLowerCase()));
+  const firstWords = new Map<string, number>();
+  for (const n of names) { const w = n.split(/\s+/)[0]; firstWords.set(w, (firstWords.get(w) ?? 0) + 1); }
+  const index: OrgIndex = [];
+  for (const name of names) {
+    const keys: RegExp[] = [];
+    const base = name.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+    const short = base.replace(LEGAL, '').trim();
+    for (const form of new Set([base, short])) {
+      const acronym = /^[A-Z][A-Z0-9&-]{1,11}$/.test(form) && !NOT_ACRONYMS.has(form);
+      if (form.includes(' ') ? form.length >= 8 : acronym || (form.length >= 4 && !STOP.has(form.toLowerCase()) && !countries.has(form.toLowerCase())))
+        keys.push(new RegExp(`(?<![\\w])${esc(form)}(?![\\w])`, form === form.toUpperCase() ? '' : 'i'));
+    }
+    // A distinctive first word ("Terna" in "Terna Rete Italia") counts when written with its capital, and no other organization shares it.
+    const first = base.split(/\s+/)[0];
+    if (first !== short && /^[A-Z][a-zà-ÿ]{3,}$/.test(first) && firstWords.get(first) === 1 && !STOP.has(first.toLowerCase())
+      && !countries.has(first.toLowerCase()) && !REGION_WORDS.some(([re]) => re.test(first))
+      && !TOOLS.some((t) => t.name.toLowerCase() === first.toLowerCase()))
+      keys.push(new RegExp(`(?<![\\w])${esc(first)}(?![\\w])`));
+    for (const m of name.matchAll(/\(([^)]+)\)/g)) {
+      for (const part of m[1].split(/[,/;]\s*/)) {
+        const a = part.trim();
+        if (/^[A-Z][A-Za-z0-9&-]{1,11}$/.test(a) && /[A-Z].*[A-Z]/.test(a) && !NOT_ACRONYMS.has(a.toUpperCase()))
+          keys.push(new RegExp(`(?<![\\w-])${esc(a)}(?![\\w-])`));
+      }
+    }
+    if (keys.length) index.push({ name, keys });
+  }
+  return index;
+}
+
+/** Organizations a text names; when one match's name contains another's ("Eskom" in "Eskom Holdings"), both count. */
+export function findOrgs(text: string, index: OrgIndex): string[] {
+  const hits: { name: string; len: number }[] = [];
+  for (const o of index) {
+    const m = o.keys.map((k) => text.match(k)?.[0]).find(Boolean);
+    if (m) hits.push({ name: o.name, len: m.length });
+  }
+  // Short forms shared by many organizations are too vague to filter by.
+  return hits.length > 8 ? hits.filter((h) => h.len >= 8).map((h) => h.name).slice(0, 8) : hits.map((h) => h.name);
+}
+
+function groupByOf(q: string, hasTool: boolean, hasOrg: boolean): GroupBy | null {
   if (/\b(per|by|each) year|\btrend|over time|\bgrowth\b/i.test(q)) return 'year';
   if (/\b(which|what|most (used|popular|common)|top|compare|popular)\b.{0,25}\b(tools?|software|models?)\b/i.test(q)) return 'tool';
   if (/\b(which|what) countr|\bwhere\b|\bby country\b|\bcountries\b/i.test(q)) return 'country';
   if (/\b(what|which) (kinds?|types?) of (organi[sz]ations?|users?)|\bby (organi[sz]ation )?type\b/i.test(q)) return 'orgType';
   if (/\b(what|which) (decisions?|purposes?)|\bwhat for\b|\bused for\b|\bby (decision|purpose)\b/i.test(q)) return 'decision';
+  if (hasOrg) return hasTool ? 'decision' : 'tool';
   if (/\b(who|which|what)\b/i.test(q)) return 'organization';
-  if (/\bhow many\b/i.test(q)) return hasTool ? 'organization' : 'tool';
   return hasTool ? 'organization' : 'tool';
 }
 
+const EXCLUDE = /\b(?:outside(?: of)?|except(?: for)?|excluding|apart from|other than|not in|beyond)\s+(?:the\s+)?([^?.!,;]{2,60})/i;
+
+/** Countries named in a text, in the dataset's spellings. */
+function countriesIn(text: string, countries: string[]): string[] {
+  const named = [...countries].sort((a, b) => b.length - a.length)
+    .filter((c) => new RegExp(`(?<![\\w])${esc(c)}(?![\\w])`, 'i').test(text));
+  const aliased = matches(text, COUNTRY_ALIASES).filter((c) => countries.includes(c));
+  return [...new Set([...named, ...aliased])].filter((c) => !named.some((n) => n !== c && n.includes(c)));
+}
+
+function placesIn(text: string, countries: string[]): { list: string[]; region?: string } {
+  const named = countriesIn(text, countries);
+  if (named.length) return { list: named };
+  const region = matches(text, REGION_WORDS)[0];
+  return region ? { list: REGIONS[region].filter((c) => countries.includes(c)), region } : { list: [] };
+}
+
+function yearsIn(q: string, thisYear: number): { from?: number; to?: number } {
+  const y = '((?:19|20)\\d{2})';
+  const range = q.match(new RegExp(`\\b(?:between\\s+)?${y}\\s*(?:-|–|—|to|until|and)\\s*${y}\\b`, 'i'));
+  if (range) return { from: Math.min(+range[1], +range[2]), to: Math.max(+range[1], +range[2]) };
+  const since = q.match(new RegExp(`\\b(since|from|after)\\s+${y}\\b`, 'i'));
+  if (since) return { from: +since[2] + (/after/i.test(since[1]) ? 1 : 0) };
+  const before = q.match(new RegExp(`\\b(?:before|until|up to)\\s+${y}\\b`, 'i'));
+  if (before) return { to: +before[1] - (/before/i.test(before[0]) ? 1 : 0) };
+  const inYear = q.match(new RegExp(`\\b(?:in|during|for)\\s+${y}\\b`, 'i'));
+  if (inYear) return { from: +inYear[1], to: +inYear[1] };
+  const last = q.match(/\b(?:last|past)\s+(\d{1,2})\s+years?\b/i);
+  if (last) return { from: thisYear - Number(last[1]) + 1 };
+  return {};
+}
+
 /** Keyword reading of a question; works without any AI. */
-export function parseQuestion(question: string, countries: string[], thisYear = new Date().getFullYear()): AskQuery {
-  const q = question.trim();
+export function parseQuestion(question: string, countries: string[], thisYear = new Date().getFullYear(), orgs: OrgIndex = []): AskQuery {
+  const full = question.trim();
+  const ex = full.match(EXCLUDE);
+  const q = ex ? full.replace(ex[0], ' ') : full;
   const filters: Filters = { ...EMPTY_FILTERS };
   const tools = matches(q, TOOL_PATTERNS);
   if (tools.length) filters.toolName = tools.join('|');
 
-  const byLength = [...countries].sort((a, b) => b.length - a.length);
-  const named = byLength.filter((c) => new RegExp(`(?<![\\w])${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w])`, 'i').test(q));
-  const aliased = matches(q, COUNTRY_ALIASES).filter((c) => countries.includes(c));
-  const picked = [...new Set([...named, ...aliased])].filter((c) => !named.some((n) => n !== c && n.includes(c)));
-  const region = picked.length ? undefined : matches(q, REGION_WORDS)[0];
-  if (picked.length) filters.country = picked.join('|');
-  else if (region) filters.country = REGIONS[region].filter((c) => countries.includes(c)).join('|');
+  const organizations = findOrgs(q, orgs);
+  const place = placesIn(q, countries);
+  const out = ex ? placesIn(ex[1], countries) : { list: [] as string[] };
+  const left = new Set(out.list);
+  if (left.size) filters.country = (place.list.length ? place.list : countries).filter((c) => !left.has(c)).join('|');
+  else if (place.list.length && !(organizations.length && !place.region && place.list.every((c) => organizations.some((o) => o.includes(c)))))
+    filters.country = place.list.join('|');
 
-  const orgs = matches(q, ORG_WORDS);
-  if (orgs.length) filters.orgType = orgs.join('|');
+  const types = matches(q, ORG_WORDS);
+  if (types.length && !organizations.length) filters.orgType = types.join('|');
   const decisions = matches(q, DECISION_WORDS);
   if (decisions.length) filters.decision = decisions.join('|');
   if (/\bopen[- ]source\b/i.test(q)) filters.license = 'open_source';
   else if (/\b(commercial|proprietary)\b/i.test(q)) filters.license = 'proprietary';
 
-  const since = q.match(/\b(?:since|from|after)\s+((?:19|20)\d{2})\b/i);
-  const last = q.match(/\b(?:last|past)\s+(\d{1,2})\s+years?\b/i);
-  if (since) filters.period = String(Math.max(1, thisYear - Number(since[1]) + (/after/i.test(since[0]) ? 0 : 1)));
-  else if (last) filters.period = last[1];
+  const { from, to } = yearsIn(q, thisYear);
+  if (from) filters.period = String(Math.max(1, thisYear - from + 1));
+  return {
+    filters, groupBy: groupByOf(q, tools.length > 0, organizations.length > 0),
+    region: filters.country !== 'All' ? place.region : undefined,
+    excluded: left.size ? out.region ?? out.list.join(', ') : undefined,
+    organizations: organizations.length ? organizations : undefined, yearFrom: from, yearTo: to,
+  };
+}
 
-  return { filters, groupBy: groupByOf(q, tools.length > 0), region };
+/** Whether the query narrows the catalogue at all; a bare "group by" does not count. */
+export function understood(query: AskQuery): boolean {
+  const f = query.filters;
+  return (Object.keys(EMPTY_FILTERS) as (keyof Filters)[]).some((k) => f[k] !== EMPTY_FILTERS[k])
+    || !!query.organizations?.length || query.yearTo !== undefined;
 }
 
 const GROUP_OF_VALUE = new Map(ORG_GROUPS.map((g) => [g.id, g]));
 
-/** The organizations that count as users of a record, narrowed to the asked-for organization types. */
-function orgsOf(r: CatalogueRecord, filters: Filters) {
-  const types = valuesOf(filters.orgType);
-  return usersOf(r.organizations).filter((o) => !types.length || types.includes(orgGroup(o)));
+/** The organizations that count as users of a record, narrowed to the asked-for organizations or types. */
+function orgsOf(r: CatalogueRecord, query: AskQuery) {
+  const types = valuesOf(query.filters.orgType);
+  const named = query.organizations;
+  return usersOf(r.organizations).filter((o) => (!types.length || types.includes(orgGroup(o))) && (!named?.length || named.includes(o.name)));
 }
 
 function tally(records: CatalogueRecord[], key: (r: CatalogueRecord) => string[]): { label: string; count: number }[] {
@@ -178,15 +291,17 @@ function tally(records: CatalogueRecord[], key: (r: CatalogueRecord) => string[]
 
 export function runQuery(catalogue: CatalogueRecord[], query: AskQuery, thisYear = new Date().getFullYear()): AskAnswer {
   const { filters, groupBy } = query;
-  const records = applyFilters(catalogue, filters, thisYear);
-  const orgs = new Set(records.flatMap((r) => orgsOf(r, filters).map((o) => o.name)));
+  const records = applyFilters(catalogue, filters, thisYear)
+    .filter((r) => !query.organizations?.length || orgsOf(r, query).length > 0)
+    .filter((r) => query.yearTo === undefined || (!!r.year && r.year <= query.yearTo));
+  const orgs = new Set(records.flatMap((r) => orgsOf(r, query).map((o) => o.name)));
   const countries = new Set(records.flatMap((r) => (r.countries.length ? r.countries : [r.country_label])).filter(Boolean));
   const asked = valuesOf(filters.country);
   const key: Record<GroupBy, (r: CatalogueRecord) => string[]> = {
     tool: (r) => [r.tool_name],
     country: (r) => (r.countries.length ? r.countries : [r.country_label]).filter((c) => !asked.length || asked.includes(c)),
-    organization: (r) => orgsOf(r, filters).map((o) => o.name),
-    orgType: (r) => orgsOf(r, filters).map((o) => orgGroupLabel(orgGroup(o))),
+    organization: (r) => orgsOf(r, query).map((o) => o.name),
+    orgType: (r) => orgsOf(r, query).map((o) => orgGroupLabel(orgGroup(o))),
     decision: (r) => [decisionOf(r)],
     year: (r) => (r.year ? [String(r.year)] : []),
   };
@@ -201,6 +316,7 @@ export function runQuery(catalogue: CatalogueRecord[], query: AskQuery, thisYear
     groups,
     examples: rankProjects(records, single).slice(0, 8),
     sentence: sentenceFor(query, records.length, orgs.size, countries.size, groups),
+    understood: understood(query),
   };
 }
 
@@ -213,7 +329,7 @@ function sentenceFor(query: AskQuery, projects: number, orgs: number, countries:
   const p = `${projects.toLocaleString('en')} project${projects === 1 ? '' : 's'}`;
   const o = `${orgs.toLocaleString('en')} organization${orgs === 1 ? '' : 's'}`;
   const c = `${countries} countr${countries === 1 ? 'y' : 'ies'}`;
-  let s = `${p} by ${o} in ${c} match.`;
+  let s = query.organizations?.length === 1 ? `${query.organizations[0]}: ${p} in ${c}.` : `${p} by ${o} in ${c} match.`;
   const g = query.groupBy;
   if (g && g !== 'year' && groups.length) {
     const top = groups.slice(0, 3).map((x) => `${x.label} (${x.count})`).join(', ');
@@ -226,37 +342,54 @@ function sentenceFor(query: AskQuery, projects: number, orgs: number, countries:
 export function describe(query: AskQuery, thisYear = new Date().getFullYear()): string[] {
   const f = query.filters;
   const chips: string[] = [];
+  if (query.organizations?.length) chips.push(query.organizations.join(' or '));
   if (f.toolName !== 'All') chips.push(valuesOf(f.toolName).join(' or '));
-  if (query.region) chips.push(query.region);
-  else if (f.country !== 'All') chips.push(valuesOf(f.country).join(' or '));
+  if (query.excluded) chips.push(query.region ? `${query.region} except ${query.excluded}` : `Outside ${query.excluded}`);
+  else if (query.region) chips.push(query.region);
+  else if (f.country !== 'All' && !(query.organizations?.length && valuesOf(f.country).length > 20)) chips.push(valuesOf(f.country).join(' or '));
   if (f.orgType !== 'All') chips.push(valuesOf(f.orgType).map((g) => GROUP_OF_VALUE.get(g)?.label ?? g).join(' or '));
   if (f.decision !== 'All') chips.push(valuesOf(f.decision).join(' or '));
   if (f.license !== 'All') chips.push(f.license === 'open_source' ? 'Open-source tools' : 'Proprietary tools');
-  if (f.period !== 'All') chips.push(`Since ${thisYear - Number(f.period) + 1}`);
+  const from = query.yearFrom ?? (f.period !== 'All' ? thisYear - Number(f.period) + 1 : undefined);
+  const to = query.yearTo;
+  if (from && to) chips.push(from === to ? `In ${from}` : `${from}–${to}`);
+  else if (from) chips.push(`Since ${from}`);
+  else if (to) chips.push(`Up to ${to}`);
+  else chips.push('All years');
   if (query.groupBy) chips.push(`By ${GROUP_NOUN[query.groupBy]}`);
   return chips;
 }
 
 /** A query proposed by an AI, checked against the vocabulary; unknown values are dropped, never trusted. */
-export function queryFromJson(raw: unknown, countries: string[], thisYear = new Date().getFullYear()): AskQuery {
+export function queryFromJson(raw: unknown, countries: string[], thisYear = new Date().getFullYear(), orgs: OrgIndex = []): AskQuery {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const list = (v: unknown): string[] => (Array.isArray(v) ? v : typeof v === 'string' && v ? [v] : []).map((x) => String(x).trim());
   const keep = (v: unknown, allowed: readonly string[]) => list(v).filter((x) => allowed.includes(x));
+  const year = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) >= 1990 && Number(v) <= thisYear ? Number(v) : undefined);
   const filters: Filters = { ...EMPTY_FILTERS };
   const tools = keep(o.tools, TOOLS.map((t) => t.name));
   if (tools.length) filters.toolName = tools.join('|');
   const region = keep(o.region, Object.keys(REGIONS))[0];
   const named = keep(o.countries, countries);
-  if (named.length) filters.country = named.join('|');
-  else if (region) filters.country = REGIONS[region].filter((c) => countries.includes(c)).join('|');
+  const inside = named.length ? named : region ? REGIONS[region].filter((c) => countries.includes(c)) : [];
+  const exRegion = keep(o.exclude_region, Object.keys(REGIONS))[0];
+  const left = new Set([...keep(o.exclude_countries, countries), ...(exRegion ? REGIONS[exRegion] : [])]);
+  if (left.size) filters.country = (inside.length ? inside : countries).filter((c) => !left.has(c)).join('|');
+  else if (inside.length) filters.country = inside.join('|');
+  const organizations = [...new Set(list(o.organizations).flatMap((t) => findOrgs(t, orgs)))].slice(0, 8);
   const orgTypes = keep(o.organization_types, ORG_GROUPS.map((g) => g.id));
-  if (orgTypes.length) filters.orgType = orgTypes.join('|');
+  if (orgTypes.length && !organizations.length) filters.orgType = orgTypes.join('|');
   const decisions = keep(o.decisions, DECISION_TYPES);
   if (decisions.length) filters.decision = decisions.join('|');
   const license = keep(o.license, ['open_source', 'proprietary'])[0];
   if (license) filters.license = license;
-  const since = Number(o.since_year);
-  if (Number.isInteger(since) && since >= 1990 && since <= thisYear) filters.period = String(thisYear - since + 1);
+  const yearFrom = year(o.year_from ?? o.since_year);
+  const yearTo = year(o.year_to);
+  if (yearFrom) filters.period = String(thisYear - yearFrom + 1);
   const groupBy = keep(o.group_by, GROUP_BY)[0] as GroupBy | undefined;
-  return { filters, groupBy: groupBy ?? null, region: named.length ? undefined : region };
+  return {
+    filters, groupBy: groupBy ?? null, region: !named.length ? region : undefined,
+    excluded: left.size ? exRegion ?? [...left].join(', ') : undefined,
+    organizations: organizations.length ? organizations : undefined, yearFrom, yearTo,
+  };
 }
