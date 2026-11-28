@@ -1,7 +1,9 @@
 import { DECISION_TYPES } from './insights';
 import { ORG_GROUPS } from './orgTypes';
 import { TOOLS } from './tools';
-import { GROUP_BY, REGIONS, groupByOf, queryFromJson, type AskQuery, type OrgIndex } from './ask';
+import { GROUP_BY, REGIONS, describe, groupByOf, queryFromJson, type AskAnswer, type AskQuery, type OrgIndex } from './ask';
+import { rankProjects } from './impact';
+import type { CatalogueRecord } from '../types';
 
 /**
  * Optional AI for the Ask page: the reader's own model reads the question and proposes a query (filters only).
@@ -61,9 +63,8 @@ function firstJson(text: string): unknown {
   return JSON.parse(m[0]);
 }
 
-/** Ask the reader's model for a query; throws with a readable message on network, CORS or key problems. */
-export async function interpret(question: string, provider: Provider, countries: string[], orgs: OrgIndex, signal?: AbortSignal): Promise<AskQuery> {
-  const system = systemPrompt(countries);
+/** One chat turn with the reader's model; throws with a readable message on network, CORS or key problems. */
+async function chat(provider: Provider, system: string, user: string, maxTokens: number, signal?: AbortSignal): Promise<string> {
   const base = provider.baseUrl.replace(/\/+$/, '');
   let res: Response;
   try {
@@ -72,14 +73,14 @@ export async function interpret(question: string, provider: Provider, countries:
         method: 'POST', signal,
         headers: { 'content-type': 'application/json', 'x-api-key': provider.apiKey, 'anthropic-version': '2023-06-01',
           'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model: provider.model, max_tokens: 600, system, messages: [{ role: 'user', content: question }] }),
+        body: JSON.stringify({ model: provider.model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
       });
     } else {
       res = await fetch(`${base}/chat/completions`, {
         method: 'POST', signal,
         headers: { 'content-type': 'application/json', ...(provider.apiKey ? { authorization: `Bearer ${provider.apiKey}` } : {}) },
-        body: JSON.stringify({ model: provider.model, temperature: 0, max_tokens: 600,
-          messages: [{ role: 'system', content: system }, { role: 'user', content: question }] }),
+        body: JSON.stringify({ model: provider.model, temperature: 0, max_tokens: maxTokens,
+          messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
       });
     }
   } catch {
@@ -90,7 +91,53 @@ export async function interpret(question: string, provider: Provider, countries:
   const text: string = provider.kind === 'anthropic'
     ? (data.content ?? []).map((c: { text?: string }) => c.text ?? '').join('')
     : data.choices?.[0]?.message?.content ?? '';
-  const query = queryFromJson(firstJson(text.replace(/<think>[\s\S]*?<\/think>/g, '')), countries, new Date().getFullYear(), orgs);
+  return text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+}
+
+/** Ask the reader's model for a query. */
+export async function interpret(question: string, provider: Provider, countries: string[], orgs: OrgIndex, signal?: AbortSignal): Promise<AskQuery> {
+  const text = await chat(provider, systemPrompt(countries), question, 600, signal);
+  const query = queryFromJson(firstJson(text), countries, new Date().getFullYear(), orgs);
   // Models often leave out what to list; read it from the question as the keyword mode does.
   return query.groupBy ? query : { ...query, groupBy: groupByOf(question, query.filters.toolName !== 'All', !!query.organizations?.length) };
+}
+
+export interface Summary {
+  /** Sentences with citations as numbers: [{text, refs}] where refs index into `cited`. */
+  parts: { text: string; ref?: number }[];
+  cited: CatalogueRecord[];
+}
+
+const SUMMARY_SYSTEM = `You summarise search results from GridLens, a catalogue of projects in which organizations used energy-system
+and grid modelling tools. Write 2-4 plain sentences that answer the reader's question from the projects given: patterns, who, for what,
+notable examples. Use ONLY the facts below; do not add knowledge of your own. Cite projects by their id in square brackets, e.g. [P3],
+after the claim they support. Do not state counts other than the totals given. Do not use lists or headings.`;
+
+/** A short, cited summary of the projects an answer found; citations to projects that are not in the list are dropped. */
+export async function summarize(question: string, query: AskQuery, answer: AskAnswer, provider: Provider, signal?: AbortSignal): Promise<Summary> {
+  const shown = rankProjects(answer.records).slice(0, 30);
+  const lines = shown.map((r, i) => [
+    `[P${i + 1}] ${r.project_title || r.source_title}`, `tool: ${r.tool_name}`,
+    `organizations: ${r.organizations.slice(0, 4).map((o) => `${o.name} (${o.role.replace('_', ' ')})`).join('; ')}`,
+    `country: ${r.country_label}`, r.year ? `year: ${r.year}` : '', `decision: ${r.decision_type || 'Not specified'}`,
+    (r.summary || r.use_case || '').slice(0, 220),
+  ].filter(Boolean).join(' | '));
+  const user = `Question: ${question}\nFilters applied: ${describe(query).join(', ')}\nTotals: ${answer.projects} projects, ${answer.organizations} organizations, ${answer.countries} countries.`
+    + (answer.groups.length ? `\nTop: ${answer.groups.slice(0, 8).map((g) => `${g.label} (${g.count})`).join(', ')}` : '')
+    + `\n\nProjects (the ${shown.length} most relevant of ${answer.projects}):\n${lines.join('\n')}`;
+  const text = await chat(provider, SUMMARY_SYSTEM, user, 500, signal);
+  const cited: CatalogueRecord[] = [];
+  const parts: Summary['parts'] = [];
+  let last = 0;
+  for (const m of text.matchAll(/\s*\[P(\d+)\]/g)) {
+    parts.push({ text: text.slice(last, m.index) });
+    const r = shown[Number(m[1]) - 1];
+    if (r) {
+      if (!cited.includes(r)) cited.push(r);
+      parts.push({ text: '', ref: cited.indexOf(r) + 1 });
+    }
+    last = (m.index ?? 0) + m[0].length;
+  }
+  parts.push({ text: text.slice(last) });
+  return { parts: parts.filter((p) => p.text || p.ref), cited };
 }
