@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Search } from 'lucide-react';
 import { goAsk } from '../../lib/router';
+import { LOVE_QUESTION } from '../../lib/love';
 
-const HERO_EXAMPLES = ['Which regulators use PLEXOS in Africa?', 'Who uses PyPSA in India?', 'Which tools are used for resource adequacy?'];
+const HERO_EXAMPLES = ['Which regulators use PLEXOS in Africa?', 'Who uses PyPSA in India?', 'Which tools are used for resource adequacy?', LOVE_QUESTION];
 
 /** Question field: compact in the header (press "/" to focus), larger with examples on the overview. */
 export default function AskBox({ variant }: { variant: 'header' | 'hero' }) {
