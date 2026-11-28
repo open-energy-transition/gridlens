@@ -1,7 +1,7 @@
 import { describe as group, it, expect } from 'vitest';
 import catalogueData from '../data/catalogue.json';
 import type { CatalogueRecord } from '../types';
-import { buildOrgIndex, describe, findOrgs, parseQuestion, queryFromJson, runQuery, REGIONS } from './ask';
+import { buildOrgIndex, describe, findOrgs, parseQuestion, placeLabel, queryFromJson, runQuery, REGIONS } from './ask';
 import { valuesOf } from './multi';
 
 const catalogue = catalogueData as CatalogueRecord[];
@@ -141,5 +141,11 @@ group('years and exclusions', () => {
     expect(valuesOf(q.filters.country)).not.toContain('Germany');
     expect([q.yearFrom, q.yearTo]).toEqual([2018, 2022]);
     expect(q.organizations?.some((n) => n.startsWith('Eskom'))).toBe(true);
+  });
+
+  it('names a long list of left-out countries briefly', () => {
+    expect(placeLabel(REGIONS.Europe.filter((c) => countries.includes(c)))).toBe('Europe');
+    expect(placeLabel(['Chile', 'Peru'])).toBe('Chile, Peru');
+    expect(placeLabel(['Chile', 'Peru', 'Kenya', 'India', 'Japan'])).toBe('5 countries');
   });
 });

@@ -190,7 +190,8 @@ export function findOrgs(text: string, index: OrgIndex): string[] {
   return hits.length > 8 ? hits.filter((h) => h.len >= 8).map((h) => h.name).slice(0, 8) : hits.map((h) => h.name);
 }
 
-function groupByOf(q: string, hasTool: boolean, hasOrg: boolean): GroupBy | null {
+/** What to list for a question: "which tools" → tools, "who" → organizations, an organization's own question → its tools. */
+export function groupByOf(q: string, hasTool: boolean, hasOrg: boolean): GroupBy | null {
   if (/\b(per|by|each) year|\btrend|over time|\bgrowth\b/i.test(q)) return 'year';
   if (/\b(which|what|most (used|popular|common)|top|compare|popular)\b.{0,25}\b(tools?|software|models?)\b/i.test(q)) return 'tool';
   if (/\b(which|what) countr|\bwhere\b|\bby country\b|\bcountries\b/i.test(q)) return 'country';
@@ -262,9 +263,17 @@ export function parseQuestion(question: string, countries: string[], thisYear = 
   return {
     filters, groupBy: groupByOf(q, tools.length > 0, organizations.length > 0),
     region: filters.country !== 'All' ? place.region : undefined,
-    excluded: left.size ? out.region ?? out.list.join(', ') : undefined,
+    excluded: left.size ? out.region ?? placeLabel(out.list) : undefined,
     organizations: organizations.length ? organizations : undefined, yearFrom: from, yearTo: to,
   };
+}
+
+/** A short name for a list of countries: the region they make up, or "45 countries". */
+export function placeLabel(list: string[]): string {
+  const set = new Set(list);
+  const region = Object.entries(REGIONS).find(([, cs]) => cs.filter((c) => set.has(c)).length >= Math.max(3, 0.8 * cs.length));
+  if (region && list.every((c) => REGIONS[region[0]].includes(c))) return region[0];
+  return list.length > 4 ? `${list.length} countries` : list.join(', ');
 }
 
 /** Whether the query narrows the catalogue at all; a bare "group by" does not count. */
@@ -389,7 +398,7 @@ export function queryFromJson(raw: unknown, countries: string[], thisYear = new 
   const groupBy = keep(o.group_by, GROUP_BY)[0] as GroupBy | undefined;
   return {
     filters, groupBy: groupBy ?? null, region: !named.length ? region : undefined,
-    excluded: left.size ? exRegion ?? [...left].join(', ') : undefined,
+    excluded: left.size ? exRegion ?? placeLabel([...left]) : undefined,
     organizations: organizations.length ? organizations : undefined, yearFrom, yearTo,
   };
 }

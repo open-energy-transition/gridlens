@@ -1,7 +1,7 @@
 import { DECISION_TYPES } from './insights';
 import { ORG_GROUPS } from './orgTypes';
 import { TOOLS } from './tools';
-import { GROUP_BY, REGIONS, queryFromJson, type AskQuery, type OrgIndex } from './ask';
+import { GROUP_BY, REGIONS, groupByOf, queryFromJson, type AskQuery, type OrgIndex } from './ask';
 
 /**
  * Optional AI for the Ask page: the reader's own model reads the question and proposes a query (filters only).
@@ -89,5 +89,7 @@ export async function interpret(question: string, provider: Provider, countries:
   const text: string = provider.kind === 'anthropic'
     ? (data.content ?? []).map((c: { text?: string }) => c.text ?? '').join('')
     : data.choices?.[0]?.message?.content ?? '';
-  return queryFromJson(firstJson(text.replace(/<think>[\s\S]*?<\/think>/g, '')), countries, new Date().getFullYear(), orgs);
+  const query = queryFromJson(firstJson(text.replace(/<think>[\s\S]*?<\/think>/g, '')), countries, new Date().getFullYear(), orgs);
+  // Models often leave out what to list; read it from the question as the keyword mode does.
+  return query.groupBy ? query : { ...query, groupBy: groupByOf(question, query.filters.toolName !== 'All', !!query.organizations?.length) };
 }
