@@ -1,6 +1,12 @@
 [
   {
     "date": "29 Nov 2026",
+    "tag": "added",
+    "title": "PSCAD: older studies back to 2010",
+    "description": "A search for PSCAD studies published since 2010 adds 259 projects from utilities, universities and engineering firms in 14 more countries, each with a quote found on the source page."
+  },
+  {
+    "date": "29 Nov 2026",
     "tag": "reclassified",
     "title": "Clearer project titles; personal pages and resellers no longer count as use",
     "description": "441 projects whose title was a file name, page name or person's name now carry the study's real title or a short factual description. Reviewing them found 202 projects whose only evidence was a personal profile or CV, a job ad, a reseller or sales page, a training event, a tender for future work, or an organization that was only studied or supplied data; they are no longer counted. Buying or renewing one's own licence still counts as use."
