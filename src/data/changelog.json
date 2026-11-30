@@ -1,6 +1,12 @@
 [
   {
     "date": "30 Nov 2026",
+    "tag": "added",
+    "title": "LEAP: older studies back to 2010",
+    "description": "A search for LEAP studies published since 2010 brings LEAP to 585 projects in 159 countries: national energy plans, NDCs and emission scenarios from ministries, agencies and universities, each with a quote found on the source page. Trainings, workshops and data providers do not count as use."
+  },
+  {
+    "date": "30 Nov 2026",
     "tag": "reclassified",
     "title": "Decision categories for unlabelled projects; more non-use evidence removed",
     "description": "About 600 projects that did not say which decision they informed were classified; 319 stay 'Not specified' (method papers, licence purchases, generic use). Reading them found 117 projects whose only evidence was a vendor client or academic-licence list, a reseller, training or teaching material, a personal page, a job ad, a funder or data provider, or a tool only cited; they are no longer counted."
