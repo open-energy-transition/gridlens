@@ -1,9 +1,15 @@
 [
   {
+    "date": "30 Nov 2026",
+    "tag": "reclassified",
+    "title": "Decision categories for unlabelled projects; more non-use evidence removed",
+    "description": "About 600 projects that did not say which decision they informed were classified; 319 stay 'Not specified' (method papers, licence purchases, generic use). Reading them found 117 projects whose only evidence was a vendor client or academic-licence list, a reseller, training or teaching material, a personal page, a job ad, a funder or data provider, or a tool only cited; they are no longer counted."
+  },
+  {
     "date": "29 Nov 2026",
     "tag": "added",
     "title": "PSCAD: older studies back to 2010",
-    "description": "A search for PSCAD studies published since 2010 adds 259 projects from utilities, universities and engineering firms in 14 more countries, each with a quote found on the source page."
+    "description": "A search for PSCAD studies published since 2010 brings PSCAD to 609 projects in 90 countries, from utilities, universities and engineering firms, each with a quote found on the source page. Projects now name the decision they informed; student contests, courses, workshops and reseller events no longer count as use."
   },
   {
     "date": "29 Nov 2026",
