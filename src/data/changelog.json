@@ -1,5 +1,11 @@
 [
   {
+    "date": "1 Dec 2026",
+    "tag": "added",
+    "title": "EnCompass added",
+    "description": "EnCompass (Yes Energy, formerly Anchor Power Solutions), a capacity expansion and production cost model used in US resource plans, is now tracked. A worldwide search found it at Duke Energy, Xcel Energy's Southwestern Public Service, Tri-State and Synapse; a state-by-state US search follows."
+  },
+  {
     "date": "30 Nov 2026",
     "tag": "added",
     "title": "LEAP: older studies back to 2010",
