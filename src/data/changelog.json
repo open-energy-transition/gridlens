@@ -2,6 +2,12 @@
   {
     "date": "3 Dec 2026",
     "tag": "added",
+    "title": "SERVM: older studies back to 2010",
+    "description": "SERVM studies published since 2010 found by a year-anchored worldwide search, each with a quote found on the source page."
+  },
+  {
+    "date": "3 Dec 2026",
+    "tag": "added",
     "title": "EnCompass: state-by-state US search",
     "description": "A search of each US state finds EnCompass in utilities' integrated resource plans and regulatory filings across the country; utilities only modelled by consultants for other parties are not counted as users."
   },
