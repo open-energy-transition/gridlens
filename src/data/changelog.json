@@ -2,6 +2,12 @@
   {
     "date": "3 Dec 2026",
     "tag": "added",
+    "title": "LEAP: studies from SEI's publication list",
+    "description": "LEAP studies listed in the Stockholm Environment Institute's LEAP publication database, read and checked one by one; each has a quote found in the publication."
+  },
+  {
+    "date": "3 Dec 2026",
+    "tag": "added",
     "title": "SERVM: older studies back to 2010",
     "description": "SERVM studies published since 2010 found by a year-anchored worldwide search, each with a quote found on the source page."
   },
