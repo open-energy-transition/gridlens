@@ -37,7 +37,7 @@ ALIASES = {
     "PSCAD": r"(?i)pscad|emtdc", "LEAP": r"\bLEAP\b|(?i:long.range energy alternatives)", "TIMES": r"\b(TIMES|MARKAL|TIAM)\b",
     "Sienna": r"(?i)\bsienna\b|powersimulations|powersystems\.jl", "Balmorel": r"(?i)balmorel", "Antares": r"(?i)antares",
     "PowSyBl": r"(?i)powsybl", "OSeMOSYS": r"(?i)osemosys|clews|clicsand|momani", "pandapower": r"(?i)panda ?power",
-    "Calliope": r"(?i)\bcalliope\b", "SERVM": r"(?i)servm", "OpenDSS": r"(?i)opendss",
+    "Calliope": r"(?i)\bcalliope\b", "SERVM": r"(?i)servm", "EnCompass": r"(?i)encompass", "OpenDSS": r"(?i)opendss",
 }
 BOT_WALL = {401, 403, 429}
 YEAR = re.compile(r"\b(19[89]\d|20[0-4]\d)\b")
