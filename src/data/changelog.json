@@ -1,5 +1,11 @@
 [
   {
+    "date": "3 Dec 2026",
+    "tag": "added",
+    "title": "EnCompass: state-by-state US search",
+    "description": "A search of each US state finds EnCompass in utilities' integrated resource plans and regulatory filings across the country; utilities only modelled by consultants for other parties are not counted as users."
+  },
+  {
     "date": "1 Dec 2026",
     "tag": "added",
     "title": "EnCompass added",
