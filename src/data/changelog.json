@@ -1,5 +1,11 @@
 [
   {
+    "date": "4 Dec 2026",
+    "tag": "added",
+    "title": "PROMOD: state-by-state US search",
+    "description": "PROMOD studies found by a state-by-state search of the United States (50 states and DC), each with a quote found on the source page."
+  },
+  {
     "date": "3 Dec 2026",
     "tag": "added",
     "title": "Bid3: older studies back to 2010",
