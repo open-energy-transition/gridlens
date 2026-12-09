@@ -1,5 +1,35 @@
 [
   {
+    "date": "9 Dec 2026",
+    "tag": "added",
+    "title": "Sienna: older studies back to 2010",
+    "description": "Sienna studies published since 2010 found by a year-anchored worldwide search, each with a quote found on the source page."
+  },
+  {
+    "date": "9 Dec 2026",
+    "tag": "added",
+    "title": "PowSyBl: older studies back to 2010",
+    "description": "PowSyBl studies published since 2010 found by a year-anchored worldwide search, each with a quote found on the source page."
+  },
+  {
+    "date": "9 Dec 2026",
+    "tag": "added",
+    "title": "Calliope: older studies back to 2010",
+    "description": "Calliope studies published since 2010 found by a year-anchored worldwide search, each with a quote found on the source page."
+  },
+  {
+    "date": "9 Dec 2026",
+    "tag": "added",
+    "title": "pandapower: more older studies",
+    "description": "pandapower studies since 2010 whose validation finished after the previous release, each with a quote found on the source page."
+  },
+  {
+    "date": "9 Dec 2026",
+    "tag": "added",
+    "title": "OpenDSS: older studies back to 2010",
+    "description": "OpenDSS studies published since 2010 found by a year-anchored worldwide search, each with a quote found on the source page."
+  },
+  {
     "date": "6 Dec 2026",
     "tag": "reclassified",
     "title": "One project per study",
