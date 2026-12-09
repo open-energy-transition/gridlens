@@ -2,6 +2,12 @@
   {
     "date": "9 Dec 2026",
     "tag": "added",
+    "title": "pandapower: more older studies",
+    "description": "pandapower studies since 2010 whose validation finished after the previous release, each with a quote found on the source page."
+  },
+  {
+    "date": "9 Dec 2026",
+    "tag": "added",
     "title": "OpenDSS: older studies back to 2010",
     "description": "OpenDSS studies published since 2010 found by a year-anchored worldwide search, each with a quote found on the source page."
   },
