@@ -1,6 +1,12 @@
 [
   {
     "date": "16 Dec 2026",
+    "tag": "removed",
+    "title": "Rows that failed a source audit, and student theses",
+    "description": "Every published row was checked against its source twice by independent reviewers; 1,332 rows both found not to be use of the tool (funders, data providers, training, studies before 2010, tools only cited, quotes not on the page, CVs and job ads) are no longer shown. Bachelor and master theses and other student projects no longer count as use (PhD theses do): 338 rows. 5,568 to 4,401 projects."
+  },
+  {
+    "date": "16 Dec 2026",
     "tag": "added",
     "title": "EnCompass: more US studies from a state-by-state search",
     "description": "EnCompass studies in US resource plans, regulatory filings and reports found by a state-by-state search since 2010, each with a quote found on the source page."

@@ -152,7 +152,8 @@ evidence, the model only judges short excerpts, and a script checks the model's 
   only when a hit names both the tool and the country. This skipped 40-60% of the countries for some tools
   without losing findings in a replay of earlier waves.
 - **Readers make the same mistakes; give them these rules.** Not users: resellers and
-  distributors, funders, data providers, training or course participants, and organizations whose system others
+  distributors, funders, data providers, training or course participants, bachelor and master theses or other
+  student projects (PhD theses count), and organizations whose system others
   modelled (`subject_of_study`, shown but not counted). Vendors and developers count when their own team ran the
   tool for a study; buying or renewing a licence counts, a tender seeking consultants does not. One canonical name per organization ("Government of Kenya", not four spellings), and
   never merge organizations across countries. Match ambiguous tool names case-sensitively (LEAP, TIMES; "SDDP"
