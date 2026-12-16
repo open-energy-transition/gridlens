@@ -1,5 +1,17 @@
 [
   {
+    "date": "16 Dec 2026",
+    "tag": "added",
+    "title": "EnCompass: more US studies from a state-by-state search",
+    "description": "EnCompass studies in US resource plans, regulatory filings and reports found by a state-by-state search since 2010, each with a quote found on the source page."
+  },
+  {
+    "date": "16 Dec 2026",
+    "tag": "added",
+    "title": "PSS/E: more studies from a worldwide search",
+    "description": "PSS/E studies since 2010 found by a worldwide country-by-country search, each with a quote found on the source page."
+  },
+  {
     "date": "12 Dec 2026",
     "tag": "added",
     "title": "EnCompass: older studies back to 2010",
