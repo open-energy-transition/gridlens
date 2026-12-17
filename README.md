@@ -1,7 +1,8 @@
 # GridLens
 
 [![CI](https://github.com/open-energy-transition/gridlens/actions/workflows/ci.yml/badge.svg)](https://github.com/open-energy-transition/gridlens/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-brightgreen.svg)](LICENSE)
+[![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-brightgreen.svg)](data/LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](.nvmrc)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![AI-agent ready](https://img.shields.io/badge/AI%20agent-ready-blueviolet.svg)](AGENTS.md)
@@ -135,4 +136,6 @@ GitHub Pages serves each with status 200.
 
 ## License
 
-MIT, for both the code and the dataset — see `LICENSE`.
+Code: MIT, see `LICENSE`. Dataset (everything under `data/` and the generated
+`src/data/catalogue.json`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), see `data/LICENSE`;
+credit "GridLens, Open Energy Transition".
