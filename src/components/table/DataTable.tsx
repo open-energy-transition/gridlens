@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink } from 'lucide-react';
 import type { CatalogueRecord } from '../../types';
 import { safe } from '../../lib/filters';
 import EmptyState from '../common/EmptyState';
+import { correctionUrl } from '../layout/Shell';
 import { SCOPE_LABELS } from '../../lib/regions';
 import { DECISION_INFO, decisionOf } from '../../lib/insights';
 import { IMPACT_INFO, projectImpact } from '../../lib/impact';
@@ -226,6 +227,15 @@ export default function DataTable({ records }: DataTableProps) {
                         ) : (
                           <span className="text-ink-600">—</span>
                         )}
+                        <a
+                          href={correctionUrl(r.project_id, safe(r.project_title))}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Report an error in this entry"
+                          className="ml-3 text-xs text-ink-500 hover:text-ink-300"
+                        >
+                          Report error
+                        </a>
                       </td>
                     );
                   }
