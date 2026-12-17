@@ -43,8 +43,15 @@ function spaRoutesPlugin() {
           html = html.replace(
             /<title>.*?<\/title>/,
             `<title>${PAGE_NAMES[route]}</title>`
+          ).replace(
+            /<meta property="og:title" content=".*?" \/>/,
+            `<meta property="og:title" content="${PAGE_NAMES[route]}" />`
           )
         }
+        html = html.replace(
+          /<meta property="og:url" content=".*?" \/>/,
+          `<meta property="og:url" content="https://gridlens.org${route === '/' ? '/' : route}" />`
+        )
 
         fs.writeFileSync(path.join(routeDir, 'index.html'), html)
       }
