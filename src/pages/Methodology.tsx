@@ -65,7 +65,7 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
             <p>
               GridLens tracks {TOOLS.length} tools: {TOOLS.map((t) => t.name).join(', ')}. An entry is <strong>an organization
               using one of these tools in a project</strong>: running the model, commissioning a study made with it, or
-              delivering one as a consultant. Training courses, software resale and passing mentions are not counted.
+              delivering one as a consultant. Training courses, bachelor and master theses, software resale and passing mentions are not counted.
             </p>
             <p>
               The list is deliberately short: GridLens follows the most widely used tools for grid decisions, up to about
