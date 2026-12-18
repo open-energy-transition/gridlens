@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogueRecord, ProjectOrg } from '../types';
-import { openShare, organizationDirectory, projectsPerYear, purposeMatrix, serviceProviders, toolStats } from './insights';
+import { openShare, organizationDirectory, projectsPerYear, projectsPerYearByTool, purposeMatrix, serviceProviders, toolStats } from './insights';
 import { parsePath, slug } from './router';
 
 const org = (name: string, institution_category: string, extra: Partial<ProjectOrg> = {}): ProjectOrg =>
@@ -45,6 +45,15 @@ describe('projectsPerYear and openShare', () => {
     expect(y[6]).toEqual({ year: 2025, open: 1, proprietary: 0 });
     expect(openShare(data, 2024, 2025)).toBe(1);
     expect(openShare(data, 2000, 2001)).toBeNull();
+  });
+});
+
+describe('projectsPerYearByTool', () => {
+  it('counts dated projects per tool and year, busiest tool first', () => {
+    const rows = projectsPerYearByTool(data, 2019, 2025);
+    expect(rows.map((r) => [r.tool, r.total])).toEqual([['PyPSA', 2], ['PLEXOS', 1]]);
+    expect(rows[0].counts).toEqual([0, 0, 0, 0, 0, 1, 1]);
+    expect(rows[1].counts[0]).toBe(1);
   });
 });
 
