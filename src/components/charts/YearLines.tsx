@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CHART_GRID } from '../../lib/colors';
 
 export interface ToolLine {
@@ -40,6 +40,7 @@ export default function YearLines({ years, lines, unit = '', height = 224 }: { y
   const many = lines.length > 10;
   const fmt = (n: number) => `${Math.round(n).toLocaleString('en')}${unit}`;
   const [hover, setHover] = useState<number | null>(null);
+  const plot = useRef<HTMLDivElement>(null);
   const ticks = axis(Math.max(0, ...lines.flatMap((l) => l.counts)));
   const top = ticks[4];
   const x = (i: number) => (years.length === 1 ? 50 : (100 * i) / (years.length - 1));
@@ -54,7 +55,7 @@ export default function YearLines({ years, lines, unit = '', height = 224 }: { y
           <span key={t} className="tabular absolute right-0 -translate-y-1/2 text-[10px] text-ink-500" style={{ top: y(t) }}>{fmt(t)}</span>
         ))}
       </div>
-      <div className="relative min-w-0 flex-1">
+      <div ref={plot} className="relative min-w-0 flex-1">
         <svg className="block w-full overflow-visible" style={{ height: H }} viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" role="img"
           aria-label={`Projects per year by tool, ${years[0]}–${years.at(-1)}`}>
           {ticks.map((t) => <line key={t} x1={0} x2={100} y1={y(t)} y2={y(t)} stroke={CHART_GRID} vectorEffect="non-scaling-stroke" />)}
@@ -84,7 +85,9 @@ export default function YearLines({ years, lines, unit = '', height = 224 }: { y
         </div>
         {hover !== null && (
           <div className={`pointer-events-none absolute top-0 z-10 rounded-xl border border-ink-700 bg-ink-950/95 p-3 text-xs shadow-2xl backdrop-blur ${many ? 'w-80' : 'w-48'}`}
-            style={hover >= years.length / 2 ? { right: `calc(${100 - x(hover)}% + 12px)` } : { left: `calc(${x(hover)}% + 12px)` }}>
+            style={(plot.current?.clientWidth ?? 0) < (many ? 720 : 440)
+              ? { left: 0, right: 0, width: 'auto' } // narrow chart (phones): the box spans it instead of running off the screen
+              : hover >= years.length / 2 ? { right: `calc(${100 - x(hover)}% + 12px)` } : { left: `calc(${x(hover)}% + 12px)` }}>
             <p className="font-display text-lg text-ink-50">{years[hover]}</p>
             <div className={many ? 'grid grid-cols-2 gap-x-4 text-[11px]' : ''}>
             {shown.map((l) => (

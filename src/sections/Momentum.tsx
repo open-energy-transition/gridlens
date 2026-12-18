@@ -8,6 +8,7 @@ import YearBars from '../components/charts/YearBars';
 import CoverageBar from '../components/charts/CoverageBar';
 import YearLines from '../components/charts/YearLines';
 import Segmented from '../components/chart/Segmented';
+import StepSlider from '../components/chart/StepSlider';
 import { isOpenSource } from '../lib/tools';
 import { colorFor } from '../lib/colors';
 import { useUrlState } from '../lib/urlState';
@@ -17,6 +18,8 @@ const THIS_YEAR = new Date().getFullYear();
 const FROM = THIS_YEAR - 14;
 const LAST = THIS_YEAR - 1;
 const TOP = 6;
+/** Start years the reader can pick; the chart always runs to this year. */
+const STARTS = Array.from({ length: THIS_YEAR - 3 - FROM + 1 }, (_, i) => FROM + i);
 const HEIGHTS: Record<string, number> = { s: 224, m: 360, l: 520 };
 const QUICK = 'rounded-full border border-dashed border-ink-700 px-2.5 py-1 text-xs text-ink-400 hover:text-ink-100';
 
@@ -24,15 +27,18 @@ const QUICK = 'rounded-full border border-dashed border-ink-700 px-2.5 py-1 text
 export default function Momentum() {
   // The chart is itself a timeline: the study-year filter does not apply.
   const { records } = useChart('momentum', ['period', 'undated']);
-  const years = useMemo(() => projectsPerYear(records, FROM, THIS_YEAR), [records]);
+  const [fromParam, setFrom] = useUrlState('momentum_from', String(FROM));
+  const from = STARTS.includes(Number(fromParam)) ? Number(fromParam) : FROM;
+  const all = useMemo(() => projectsPerYear(records, FROM, THIS_YEAR), [records]);
+  const years = all.filter((y) => y.year >= from);
   const undated = records.filter((r) => !r.year).length;
   // Compare the last complete year with five years before it; the current year is still being filled in.
-  const last = years.find((y) => y.year === LAST)!;
-  const base = years.find((y) => y.year === LAST - 5)!;
+  const last = all.find((y) => y.year === LAST)!;
+  const base = all.find((y) => y.year === LAST - 5)!;
   const shareNow = openShare(records, LAST, LAST);
   const shareThen = openShare(records, LAST - 5, LAST - 5);
-  const dated = years.reduce((a, y) => a + y.open + y.proprietary, 0);
-  const byTool = useMemo(() => projectsPerYearByTool(records, FROM, THIS_YEAR), [records]);
+  const dated = all.reduce((a, y) => a + y.open + y.proprietary, 0);
+  const byTool = useMemo(() => projectsPerYearByTool(records, from, THIS_YEAR), [records, from]);
   // Which tools get a line: the busiest ones until the reader picks others (kept in the URL).
   const [picked, setPicked] = useUrlState('momentum_tools', '');
   const [measure, setMeasure] = useUrlState('momentum_lines', 'count');
@@ -61,6 +67,9 @@ export default function Momentum() {
         <EmptyState title="No dated projects for these filters" />
       ) : (
         <>
+          <div className="mb-6" data-noexport>
+            <StepSlider steps={STARTS} value={from} onChange={(v) => setFrom(String(v))} prefix="From" label={(v) => `${v}–${THIS_YEAR}`} />
+          </div>
           <div className="mb-6 flex flex-wrap items-end gap-x-12 gap-y-4">
             {shareNow !== null && (
               <div>
