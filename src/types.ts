@@ -90,4 +90,4 @@ export const EMPTY_FILTERS: Filters = {
 };
 
 /** What a reader sees first: the last five years. URLs and "Clear all" are relative to this. */
-export const DEFAULT_FILTERS: Filters = { ...EMPTY_FILTERS, period: '5' };
+export const DEFAULT_FILTERS: Filters = { ...EMPTY_FILTERS, period: '2' };
