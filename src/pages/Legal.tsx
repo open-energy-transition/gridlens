@@ -60,8 +60,11 @@ export default function Legal() {
         </Block>
         <Block title="Licence">
           <p>
-            The GridLens code and data are released under the{' '}
-            <a className={a} href="https://github.com/open-energy-transition/gridlens/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT licence</a>.
+            The GridLens code is released under the{' '}
+            <a className={a} href="https://github.com/open-energy-transition/gridlens/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT licence</a>{' '}
+            and the dataset under{' '}
+            <a className={a} href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>{' '}
+            (credit “GridLens, Open Energy Transition”).
             Quotes from sources remain the property of their authors and are reproduced briefly to document each entry. Code
             contribution data comes from the public GitHub API.
           </p>
