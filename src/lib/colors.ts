@@ -25,8 +25,15 @@ export function alphaHex(a: number): string {
   return Math.round(Math.min(1, Math.max(0, a)) * 255).toString(16).padStart(2, '0');
 }
 
+/** A colour per series; after the palette's 10 hues come lighter tints of the same hues. */
 export function colorFor(index: number): string {
-  return PALETTE[index % PALETTE.length];
+  const base = PALETTE[index % PALETTE.length];
+  return index < PALETTE.length ? base : mixWhite(base, 0.45);
+}
+
+function mixWhite(hex: string, amount: number): string {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `#${c.map((v) => Math.round(v + (255 - v) * amount).toString(16).padStart(2, '0')).join('')}`;
 }
 
 export const CHART_GRID = '#1f2234';

@@ -76,6 +76,20 @@ export function projectsPerYear(records: CatalogueRecord[], from: number, to: nu
   return years;
 }
 
+/** Projects per year for each tool in [from, to], tools ordered by their dated projects in that window. */
+export function projectsPerYearByTool(records: CatalogueRecord[], from: number, to: number) {
+  const byTool = new Map<string, number[]>();
+  for (const r of records) {
+    if (!r.year || r.year < from || r.year > to) continue;
+    const counts = byTool.get(r.tool_name) ?? Array.from({ length: to - from + 1 }, () => 0);
+    counts[r.year - from] += 1;
+    byTool.set(r.tool_name, counts);
+  }
+  return [...byTool]
+    .map(([tool, counts]) => ({ tool, counts, total: counts.reduce((a, n) => a + n, 0) }))
+    .sort((a, b) => b.total - a.total || a.tool.localeCompare(b.tool));
+}
+
 /** Share of open-source projects among dated projects in [from, to]; null when there are none. */
 export function openShare(records: CatalogueRecord[], from: number, to: number): number | null {
   const dated = records.filter((r) => r.year && r.year >= from && r.year <= to);
