@@ -1,5 +1,11 @@
 [
   {
+    "date": "18 Dec 2026",
+    "tag": "removed",
+    "title": "Final source review: corrections, better quotes and 92 rows removed",
+    "description": "A final reviewer settled every row the two earlier source audits could not decide and every possible thesis the first pass let through: 92 rows that are not use of the tool (more student theses, funders, data providers, partners only named, wrong organization, duplicates) are no longer shown. Audit corrections were applied to dates, titles, countries, source links and organization names (one spelling each, misspellings fixed), and 302 quotes were replaced by stronger sentences checked on the source page. 4,401 to 4,340 projects."
+  },
+  {
     "date": "16 Dec 2026",
     "tag": "removed",
     "title": "Rows that failed a source audit, and student theses",
