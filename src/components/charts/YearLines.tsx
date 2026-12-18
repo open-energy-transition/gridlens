@@ -65,6 +65,11 @@ export default function YearLines({ years, lines, unit = '', height = 224 }: { y
               strokeLinejoin="round" vectorEffect="non-scaling-stroke" points={l.counts.map((n, i) => `${x(i)},${y(n)}`).join(' ')} />
           ))}
         </svg>
+        {/* A dot on every counted year while the lines are few enough to tell apart; with many lines only the hovered year. */}
+        {lines.length <= 8 && lines.map((l) => l.counts.map((n, i) => (
+          <span key={`${l.tool}-${i}`} className="pointer-events-none absolute h-[5px] w-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+            style={{ left: `${x(i)}%`, top: y(n), background: l.color }} />
+        )))}
         {hover !== null && lines.map((l) => (
           <span key={l.tool} className="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{ left: `${x(hover)}%`, top: y(l.counts[hover]), background: l.color }} />
