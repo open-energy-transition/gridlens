@@ -1,8 +1,8 @@
 import { useUrlState } from './urlState';
 
 export const THIS_YEAR = new Date().getFullYear();
-/** First year a timeline can show. */
-export const TIMELINE_FROM = THIS_YEAR - 14;
+/** First year the overview shows: the last 10 years, this one included. Older projects stay in the projects table. */
+export const TIMELINE_FROM = THIS_YEAR - 9;
 /** Start years the reader can pick; a timeline always runs to this year. */
 export const TIMELINE_STARTS = Array.from({ length: THIS_YEAR - 3 - TIMELINE_FROM + 1 }, (_, i) => TIMELINE_FROM + i);
 
