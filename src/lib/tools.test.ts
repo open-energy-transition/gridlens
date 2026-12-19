@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { catalogueUpdated, searchFreshness, TOOLS, type ToolInfo } from './tools';
+import { catalogueUpdated, logoOf, searchFreshness, TOOLS, type ToolInfo } from './tools';
+import { slug } from './router';
 
 const tool = (name: string, last_searched?: string): ToolInfo => ({ name, vendor: '', license: 'open_source', url: '', categories: [], last_searched });
 
@@ -17,5 +18,17 @@ describe('search dates', () => {
     expect(catalogueUpdated(tools)).toBe('2026-11-18');
     expect(searchFreshness(tools).map((t) => t.name)).toEqual(['A', 'C', 'B']);
     expect(catalogueUpdated([tool('A')])).toBeUndefined();
+  });
+});
+
+const LOGO_FILES = Object.keys(import.meta.glob('/public/logos/*.png'));
+
+describe('logoOf', () => {
+  it('has a logo file for every tracked tool', () => {
+    for (const t of TOOLS) {
+      const logo = logoOf(slug(t.name));
+      expect(logo, t.name).toBeDefined();
+      expect(LOGO_FILES, t.name).toContain(`/public${logo}`);
+    }
   });
 });
