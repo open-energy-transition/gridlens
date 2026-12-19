@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogueRecord, ProjectOrg } from '../types';
-import { openShare, organizationDirectory, projectsPerYear, projectsPerYearByTool, purposeMatrix, serviceProviders, toolStats } from './insights';
+import { openGrowth, openShare, organizationDirectory, projectsPerYear, projectsPerYearByTool, purposeMatrix, serviceProviders, toolStats } from './insights';
 import { parsePath, slug } from './router';
 
 const org = (name: string, institution_category: string, extra: Partial<ProjectOrg> = {}): ProjectOrg =>
@@ -45,6 +45,18 @@ describe('projectsPerYear and openShare', () => {
     expect(y[6]).toEqual({ year: 2025, open: 1, proprietary: 0 });
     expect(openShare(data, 2024, 2025)).toBe(1);
     expect(openShare(data, 2000, 2001)).toBeNull();
+  });
+
+  it('counts a year’s open-source projects and compares them with five years earlier only when there are more', () => {
+    const open = (year: number, n: number) => Array.from({ length: n }, () => project('PyPSA', [uni], { year }));
+    const closed = (year: number, n: number) => Array.from({ length: n }, () => project('PLEXOS', [ree], { year }));
+    expect(openGrowth([...open(2025, 9), ...open(2020, 5), ...closed(2025, 30)], 2025)).toEqual({ count: 9, times: 1.8 });
+    // Fewer, the same, an increase too small to show (1.0×), or nothing to compare with: the count alone.
+    expect(openGrowth([...open(2025, 3), ...open(2020, 5)], 2025)).toEqual({ count: 3, times: null });
+    expect(openGrowth([...open(2025, 5), ...open(2020, 5)], 2025)).toEqual({ count: 5, times: null });
+    expect(openGrowth([...open(2025, 41), ...open(2020, 40)], 2025)).toEqual({ count: 41, times: null });
+    expect(openGrowth(open(2025, 4), 2025)).toEqual({ count: 4, times: null });
+    expect(openGrowth(open(2025, 4), 2025, 1)).toEqual({ count: 4, times: null });
   });
 });
 

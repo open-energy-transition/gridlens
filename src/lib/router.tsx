@@ -17,9 +17,8 @@ export type PagePath = (typeof PAGES)[number]['path'] | '/tools';
 /** Sections of the overview, in page order: the left-hand index and the chart ids. */
 export const SECTIONS = [
   { id: 'adoption', label: 'Adoption' },
-  { id: 'purpose', label: 'Tools by purpose' },
-  { id: 'momentum', label: 'Momentum' },
   { id: 'map', label: 'Where' },
+  { id: 'purpose', label: 'Tools by purpose' },
   { id: 'decisions', label: 'Grid decisions' },
   { id: 'builders', label: 'Who builds open source' },
 ] as const;
@@ -27,6 +26,11 @@ export const SECTIONS = [
 /** URL-safe tool name: "PSS/E" → "pss-e". */
 export function slug(name: string): string {
   return name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+/** Link that opens one project on the Projects page (`?focus=`), leaving the shared filters as they are. */
+export function projectHref(projectId: string): string {
+  return `/projects?focus=${encodeURIComponent(projectId)}`;
 }
 
 /** Tool pages that moved when a tool was renamed; old links keep working. */

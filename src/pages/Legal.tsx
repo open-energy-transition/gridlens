@@ -1,3 +1,4 @@
+import BrushDots from '../components/common/BrushDots';
 import AboutTabs from './AboutTabs';
 import { Link } from '../lib/router';
 
@@ -5,9 +6,9 @@ const OET = 'https://www.openenergytransition.org';
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="border-t border-ink-800/80 pt-6">
+    <section>
       <h2 className="font-display text-2xl text-ink-50">{title}</h2>
-      <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-ink-300">{children}</div>
+      <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-ink-300">{children}</div>
     </section>
   );
 }
@@ -20,6 +21,7 @@ export default function Legal() {
     <div>
       <AboutTabs current="/about/legal" />
       <h1 className="font-display mt-10 text-5xl text-ink-50">Legal</h1>
+      <BrushDots wide className="mt-4" />
       <div className="mt-8 max-w-3xl space-y-8">
         <Block title="Publisher">
           <p>

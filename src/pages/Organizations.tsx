@@ -1,6 +1,6 @@
+import BrushDots from '../components/common/BrushDots';
 import { useEffect, useMemo } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpRight, Search } from 'lucide-react';
-import type { Filters } from '../types';
 import { Link, slug } from '../lib/router';
 import { useChart } from '../lib/chartFilters';
 import { toggleValue, valuesOf } from '../lib/multi';
@@ -12,8 +12,6 @@ import ToolLogo from '../components/common/ToolLogo';
 import { useUrlState } from '../lib/urlState';
 
 const PAGE = 40;
-// The type is picked with the buttons above the table; the panel holds the filters shared with the rest of the site.
-const FIELDS: (keyof Filters)[] = ['country', 'period', 'toolName', 'decision', 'impact', 'toolCategory', 'license', 'sector', 'evidenceStrength'];
 
 type SortKey = 'name' | 'group' | 'projects' | 'latestYear';
 const SORTS: { key: SortKey; label: string; desc: boolean }[] = [
@@ -90,6 +88,7 @@ export default function Organizations() {
   return (
     <div className="pt-10 md:pt-14">
       <h1 className="font-display text-5xl text-ink-50">Organizations</h1>
+      <BrushDots wide className="mt-4" />
       <p className="mt-4 max-w-2xl text-lg text-ink-300">
         Organizations with documented use of the tracked tools. Filter by type to find peers, or by consultancies to find
         companies that deliver modelling studies.
@@ -99,7 +98,7 @@ export default function Organizations() {
       <div className="mt-8 hidden flex-wrap gap-2 sm:flex" role="group" aria-label="Type of organization">
         {groups.map((g) => (
           <button key={g.id} type="button" aria-pressed={isOn(g.id)} className={chip(isOn(g.id))} onClick={() => toggleGroup(g.id)}>
-            {g.label} <span className={`tabular ml-1 ${isOn(g.id) ? 'text-ink-600' : 'text-ink-500'}`}>{(count.get(g.id) ?? 0).toLocaleString('en')}</span>
+            {g.label} <span className={`tabular ml-1 ${isOn(g.id) ? 'text-ink-700' : 'text-ink-500'}`}>{(count.get(g.id) ?? 0).toLocaleString('en')}</span>
           </button>
         ))}
       </div>
@@ -126,10 +125,10 @@ export default function Organizations() {
       </div>
 
       <div className="mt-6">
-        <ChartCard id="organizations" data={() => list.map((x) => ({ organization: x.name, type: orgGroupLabel(x.group), projects: x.projects, latest_year: x.latestYear ?? '', tools: x.tools.join('; '), countries: x.countries.join('; '), website: x.website }))} title={`${list.length.toLocaleString('en')} organizations`} years fields={FIELDS} ignore={['orgType']}>
-          <div className="-mx-4 overflow-hidden border-y border-ink-800/80 sm:-mx-6">
+        <ChartCard id="organizations" data={() => list.map((x) => ({ organization: x.name, type: orgGroupLabel(x.group), projects: x.projects, latest_year: x.latestYear ?? '', tools: x.tools.join('; '), countries: x.countries.join('; '), website: x.website }))} title={`${list.length.toLocaleString('en')} organizations`} years ignore={['orgType']}>
+          <div className="overflow-hidden border-y border-ink-800/80">
             <table className="w-full text-sm">
-              <thead className="hidden bg-ink-900/60 text-left text-xs text-ink-500 md:table-header-group">
+              <thead className="hidden text-left text-xs text-ink-400 md:table-header-group">
                 <tr>
                   {header('name', 'Organization')}
                   {header('group', 'Type')}
@@ -143,7 +142,7 @@ export default function Organizations() {
                 {list.slice(0, limit).map((o) => {
                   const href = o.website || o.latestSource;
                   return (
-                    <tr key={o.name} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-ink-800/40 md:table-row md:p-0">
+                    <tr key={o.name} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 px-1 py-3 transition-colors hover:bg-ink-800/40 md:table-row md:p-0">
                       <td className="md:px-4 md:py-3">
                         <p className="text-ink-50">{o.name}</p>
                         {o.countries.length > 0 && <p className="text-xs text-ink-500">Projects in {o.countries.slice(0, 3).join(', ')}{o.countries.length > 3 ? ` +${o.countries.length - 3}` : ''}</p>}

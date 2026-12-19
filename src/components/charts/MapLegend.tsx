@@ -31,17 +31,17 @@ export default function MapLegend({ maxValue, unitLabel = 'records' }: MapLegend
 
   return (
     <div className="flex w-full shrink-0 flex-col gap-2 pt-3 lg:w-36 lg:pt-0">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-500">{unitLabel} per country</p>
+      <p className="text-xs text-ink-300">{unitLabel} per country</p>
       <div className="flex flex-wrap gap-x-4 gap-y-1 lg:flex-col">
         {bins.map(({ idx, lo, hi, color }) => (
           <div key={idx} className="flex items-center gap-2">
-            <span className="h-3 w-5 shrink-0 rounded-sm" style={{ backgroundColor: color }} />
-            <span className="text-[11px] text-ink-400">{lo === hi ? lo : `${lo}\u2013${hi}`}</span>
+            <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+            <span className="tabular text-[11px] text-ink-400">{lo === hi ? lo : `${lo}\u2013${hi}`}</span>
           </div>
         ))}
         <div className="flex items-center gap-2 lg:mt-1">
-          <span className="h-3 w-5 shrink-0 rounded-sm" style={{ backgroundColor: MAP_NO_DATA }} />
-          <span className="text-[11px] text-ink-600">No evidence yet</span>
+          <span className="h-3 w-3 shrink-0 rounded-full shadow-[inset_0_0_0_1px_var(--color-ink-600)]" style={{ backgroundColor: MAP_NO_DATA }} />
+          <span className="text-[11px] text-ink-400">No evidence yet</span>
         </div>
       </div>
     </div>

@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { rowsToCsv, saveFile, toCsv } from '../../lib/csv';
 import type { Filters } from '../../types';
 import { DEFAULT_FILTERS, type CatalogueRecord } from '../../types';
-import YearSlider, { UndatedNote } from './YearSlider';
+import YearSlider, { FromSlider, UndatedNote } from './YearSlider';
 import { useChart, type FilterOptions } from '../../lib/chartFilters';
 import { activeCount, filtersToSearch } from '../../lib/filterParams';
 import { categoryLabel } from '../../lib/toolCategories';
@@ -15,6 +15,7 @@ import { DECISION_INFO } from '../../lib/insights';
 import { IMPACT_INFO, type Impact } from '../../lib/impact';
 import { MULTI, toggleValue, valuesOf } from '../../lib/multi';
 import MultiSelect from './MultiSelect';
+import { NIGHT } from '../../lib/colors';
 
 export type FilterKey = keyof Filters;
 
@@ -46,6 +47,9 @@ function chipText(key: FilterKey, value: string) {
   return vs.map(FIELDS[key].display).join(', ');
 }
 
+/** A chip that only states something (the years shown); the removable ones are buttons with a cross. */
+const CHIP_FIXED = 'flex max-w-full items-center rounded-full border border-ink-800 px-2.5 py-1 text-xs text-ink-400';
+
 function Select({ label, value, options, display, onChange }: {
   label: string; value: string; options: string[]; display: (v: string) => string; onChange: (v: string) => void;
 }) {
@@ -65,10 +69,12 @@ function Select({ label, value, options, display, onChange }: {
 }
 
 /**
- * Card for one chart: title, a filter button (popover on desktop, bottom sheet on phones) for the filters
- * every chart shares, the active ones as removable chips, and a button that copies a link to this view.
+ * Card for one chart, the same in every section: title with copy link, download image, download data and Filters top
+ * right; under it the year slider and the chart's switches; then the years shown and the active filters as chips.
+ * The filter panel (popover on desktop, bottom sheet on phones) offers every shared filter except those the chart
+ * sets itself (`ignore`).
  */
-export default function ChartCard({ id, title, description, fields = ALL_FIELDS, actions, plain = false, ignore = [], choices, years = false, undatedNote = true, scope, className = '', data, children }: {
+export default function ChartCard({ id, title, description, fields: offered = ALL_FIELDS, actions, plain = false, ignore = [], choices, years = false, undatedNote = true, scope, className = '', data, link, projects, children }: {
   id: string;
   /** Extra classes for the card frame (e.g. h-full to match its neighbours in a grid row). */
   className?: string;
@@ -76,9 +82,9 @@ export default function ChartCard({ id, title, description, fields = ALL_FIELDS,
   scope?: (r: CatalogueRecord) => boolean;
   /** With `years`: show the tick box for projects with an unknown year (off where years do not apply to the data). */
   undatedNote?: boolean;
-  /** Show the study-year slider (shared by every chart) and how many undated projects it leaves out. */
-  years?: boolean;
-  /** Filters this view sets itself (a tool page's tool): not counted, not offered. */
+  /** The year slider: the study period shared by every chart, or 'from' for a timeline, which picks its first year instead. */
+  years?: boolean | 'from';
+  /** Filters this view sets itself (a tool page's tool, a matrix's own axis): not applied, not counted, not offered. */
   ignore?: FilterKey[];
   /** Narrower choices for this chart (e.g. only the open-source tools). */
   choices?: Partial<FilterOptions>;
@@ -86,25 +92,32 @@ export default function ChartCard({ id, title, description, fields = ALL_FIELDS,
   /** No card frame: for a page-wide filter bar around several panels. */
   plain?: boolean;
   description?: ReactNode;
-  /** Filters offered for this chart. */
+  /** Filters offered: all of them, or none for a view the filters do not apply to. */
   fields?: FilterKey[];
-  /** Extra controls next to the filter button (e.g. a metric switch). */
+  /** The chart's own switches, after the year slider. */
   actions?: ReactNode;
   /** The numbers behind the chart, for "Download data" (default: the projects it counts). */
   data?: () => Record<string, string | number | null | undefined>[];
+  /** Path and query "Copy link" gives, for a view that is not described by the filters (default: this page with the filters). */
+  link?: string;
+  /** The projects "Download data" gives without `data`, when they are not the ones the filters select. */
+  projects?: CatalogueRecord[];
   children: ReactNode;
 }) {
   const { filters, setFilters, records, catalogue, options: all } = useChart(id, ignore);
   const options = { ...all, ...choices };
+  const fields = offered.filter((k) => !ignore.includes(k));
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [exporting, setExporting] = useState(false);
   const card = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   // Filters set away from their defaults (the badge on the Filters button).
-  const changed = fields.filter((k) => !ignore.includes(k) && filters[k].trim() !== DEFAULT_FILTERS[k]).length;
+  const changed = fields.filter((k) => filters[k].trim() !== DEFAULT_FILTERS[k]).length;
   // The study period is always shown as a chip (also the default), so readers see which years they are looking at.
-  const active = fields.filter((k) => !ignore.includes(k) && (filters[k].trim() !== DEFAULT_FILTERS[k] || (k === 'period' && years)));
+  const active = fields.filter((k) => filters[k].trim() !== DEFAULT_FILTERS[k] || (k === 'period' && years === true))
+    // The years come first in every card, then the filters in the panel's order.
+    .sort((a, b) => Number(b === 'period') - Number(a === 'period'));
 
   useEffect(() => {
     if (!open) return;
@@ -117,7 +130,7 @@ export default function ChartCard({ id, title, description, fields = ALL_FIELDS,
   }, [open]);
 
   async function copyLink() {
-    const url = `${window.location.origin}${window.location.pathname}${filtersToSearch(filters)}#${id}`;
+    const url = `${window.location.origin}${link ?? `${window.location.pathname}${filtersToSearch(filters)}`}#${id}`;
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -129,7 +142,7 @@ export default function ChartCard({ id, title, description, fields = ALL_FIELDS,
 
   const name = `gridlens-${id}`;
   function downloadData() {
-    saveFile(`${name}.csv`, data ? rowsToCsv(data()) : toCsv(records));
+    saveFile(`${name}.csv`, data ? rowsToCsv(data()) : toCsv(projects ?? records));
   }
   // The card as a PNG, without its controls, with the source and the link to this view underneath.
   async function downloadImage() {
@@ -137,8 +150,13 @@ export default function ChartCard({ id, title, description, fields = ALL_FIELDS,
     flushSync(() => setExporting(true));
     try {
       const { toPng } = await import('html-to-image');
+      // A view without a frame of its own gets a margin in the image.
+      const pad = plain ? 24 : 0;
+      const { offsetWidth: w, offsetHeight: h } = card.current;
       const png = await toPng(card.current, {
-        pixelRatio: 2, backgroundColor: '#080a13',
+        pixelRatio: 2, backgroundColor: NIGHT,
+        width: w + 2 * pad, height: h + 2 * pad,
+        style: { boxSizing: 'border-box', width: `${w + 2 * pad}px`, height: `${h + 2 * pad}px`, padding: `${pad}px` },
         filter: (n) => !(n instanceof HTMLElement && n.dataset.noexport !== undefined),
       });
       const a = document.createElement('a');
@@ -149,16 +167,15 @@ export default function ChartCard({ id, title, description, fields = ALL_FIELDS,
   }
 
   const set = (k: FilterKey, v: string) => setFilters({ ...filters, [k]: v });
-  const iconBtn = 'flex h-9 items-center gap-1.5 rounded-full border border-ink-700/80 px-2.5 text-xs font-medium text-ink-300 transition-colors hover:border-ink-500 hover:text-ink-50';
+  const iconBtn = 'flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-full border border-ink-700 px-2.5 text-xs font-medium text-ink-300 transition-colors hover:border-ink-400 hover:text-ink-50';
 
   return (
-    <div ref={card} className={`@container ${plain ? '' : 'rounded-2xl border border-ink-800/80 bg-ink-900/40 p-4 sm:p-6'} ${className}`}>
+    <div ref={card} className={`@container ${plain ? '' : 'card'} ${className}`} data-exporting={exporting || undefined}>
       {/* Title left and the four buttons (copy link, image, data, filters) top right in every card; chart controls below. */}
       <div className="mb-4 flex flex-col gap-3">
         <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          {title && <h3 className="font-display text-xl font-medium text-ink-50">{title}</h3>}
-          {description && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-400">{description}</p>}
+          {title && <h3 className="font-display text-2xl leading-tight text-ink-50">{title}</h3>}
         </div>
         <div data-noexport className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button type="button" onClick={copyLink} className={iconBtn} aria-label={`Copy link to ${title ?? 'this view'}`} title="Copy link to this view">
@@ -183,7 +200,7 @@ export default function ChartCard({ id, title, description, fields = ALL_FIELDS,
                 ref={panel}
                 role="dialog"
                 aria-label={`Filters for ${title ?? 'this page'}`}
-                className="fixed inset-x-0 bottom-0 z-40 max-h-[85vh] overflow-y-auto rounded-t-2xl border border-ink-800 bg-ink-950 p-4 pb-6 shadow-2xl md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:mt-2 md:max-h-[calc(100vh-6rem)] md:w-[34rem] md:rounded-xl"
+                className="fixed inset-x-0 bottom-0 z-40 max-h-[85vh] overflow-y-auto rounded-t-xl border border-ink-700 bg-ink-950 p-4 pb-6 shadow-2xl shadow-black/60 md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:mt-2 md:max-h-[calc(100vh-6rem)] md:w-[34rem] md:rounded-lg"
               >
                 <div className="mb-3 flex items-center justify-between">
                   <div>
@@ -225,7 +242,14 @@ export default function ChartCard({ id, title, description, fields = ALL_FIELDS,
           )}
         </div>
         </div>
-        {(actions || years) && <div data-noexport className="flex flex-wrap items-center gap-x-4 gap-y-2">{years && <YearSlider id={id} />}{actions}</div>}
+        {/* Always the first row under the title, so the year slider is in the same spot in every card. */}
+        {(actions || years) && (
+          <div data-noexport className="-my-1 flex flex-wrap items-center gap-x-7">
+            {/* A fixed line height, so the slider is at the same height whatever stands next to it. */}
+            {years && <div className="flex h-11 items-center">{years === 'from' ? <FromSlider /> : <YearSlider id={id} />}</div>}
+            {actions}
+          </div>
+        )}
       </div>
       {active.length > 0 && (
         <div className="mb-3 flex flex-wrap gap-1.5">
@@ -243,7 +267,7 @@ export default function ChartCard({ id, title, description, fields = ALL_FIELDS,
               );
             }
             return filters[k] === DEFAULT_FILTERS[k] ? (
-            <span key={k} className="flex max-w-full items-center rounded-full border border-ink-800 px-2.5 py-1 text-xs text-ink-400">{chipText(k, filters[k])}</span>
+            <span key={k} className={CHIP_FIXED}>{chipText(k, filters[k])}</span>
           ) : (
             <button
               key={k}
@@ -259,7 +283,9 @@ export default function ChartCard({ id, title, description, fields = ALL_FIELDS,
           })}
         </div>
       )}
-      {years && undatedNote && <div data-noexport><UndatedNote id={id} ignore={ignore} scope={scope} /></div>}
+      {years === true && undatedNote && <div data-noexport><UndatedNote id={id} ignore={ignore} scope={scope} /></div>}
+      {/* The chart's note sits directly above it, with the card's full width on phones. */}
+      {description && <p className="mb-4 max-w-2xl text-sm leading-relaxed text-ink-400">{description}</p>}
       {children}
       {exporting && <p className="mt-5 text-xs text-ink-500">GridLens · {window.location.host}{window.location.pathname}{window.location.search}</p>}
     </div>

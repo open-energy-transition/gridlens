@@ -1,3 +1,4 @@
+import BrushDots from '../components/common/BrushDots';
 import { useMemo, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useChart } from '../lib/chartFilters';
@@ -23,11 +24,11 @@ import LicenseBadge from '../components/common/LicenseBadge';
 import ToolLogo from '../components/common/ToolLogo';
 import EmptyState from '../components/common/EmptyState';
 import { ProjectRow } from '../sections/GridDecisions';
-import { ContributionCaveat, ContributionSource, ContributorBars, MetricSwitch, windowMonths } from '../sections/Builders';
+import { ContributionCaveat, ContributionFilterNote, ContributionSource, ContributorBars, MetricSwitch, windowMonths } from '../sections/Builders';
 import { ProviderList } from '../sections/Providers';
 import { useUrlState } from '../lib/urlState';
-
-const THIS_YEAR = new Date().getFullYear();
+import { THIS_YEAR, useTimelineFrom } from '../lib/timeline';
+import Sources from '../sections/Sources';
 
 type Key = keyof Filters;
 // A tool page is always about its tool: the tool and licence filters do not apply to it.
@@ -40,22 +41,20 @@ function useToolRecords(id: string, name: string, ignore: Key[] = []) {
   return { ...chart, records };
 }
 
-/** One section of the tool page: a card with its own filter button (filters are shared with the rest of the site). */
-function Section({ id, name, title, note, fields, years = true, ignore = [], actions, className = '', data, children }: {
+/** One section of the tool page: a card like every other, with the filters shared with the rest of the site. */
+function Section({ id, name, title, note, years = true, ignore = [], actions, className = '', data, children }: {
   data?: () => Record<string, string | number | null | undefined>[];
-  id: string; name: string; title: string; note?: ReactNode; fields: Key[]; years?: boolean; ignore?: Key[]; actions?: ReactNode; className?: string; children: ReactNode;
+  id: string; name: string; title: string; note?: ReactNode; years?: boolean | 'from'; ignore?: Key[]; actions?: ReactNode; className?: string; children: ReactNode;
 }) {
   return (
     <section id={id} className={`scroll-mt-20 ${className}`}>
-      <ChartCard id={id} title={title} description={note} fields={fields} years={years} ignore={[...TOOL_IGNORE, ...ignore]} actions={actions} data={data} className="flex h-full flex-col"
+      <ChartCard id={id} title={title} description={note} years={years} ignore={[...TOOL_IGNORE, ...ignore]} actions={actions} data={data} className="flex h-full flex-col"
         scope={(r) => r.tool_name === name}>
         {children}
       </ChartCard>
     </section>
   );
 }
-
-const WHO: Key[] = ['country', 'period', 'decision', 'impact', 'sector', 'orgType', 'evidenceStrength', 'search'];
 
 function Headline({ name }: { name: string }) {
   const info = toolInfo(name)!;
@@ -64,9 +63,9 @@ function Headline({ name }: { name: string }) {
   const orgs = useMemo(() => organizationDirectory(records).filter((o) => o.name !== info.vendor), [records, info.vendor]);
   const countries = new Set(records.flatMap((r) => r.countries)).size;
   return (
-    <ChartCard id="tool" plain years fields={WHO} ignore={TOOL_IGNORE} scope={(r) => r.tool_name === name}
+    <ChartCard id="tool" plain years ignore={TOOL_IGNORE} scope={(r) => r.tool_name === name}
       description={records.length === total ? undefined : `${records.length.toLocaleString('en')} of ${total.toLocaleString('en')} projects match the filters.`}>
-      <dl className="grid grid-cols-2 gap-6 border-y border-ink-800/80 py-6 sm:grid-cols-4">
+      <dl className="card grid grid-cols-2 gap-6 sm:grid-cols-4">
         {[
           [records.length, 'projects'],
           [orgs.length, 'organizations use it'],
@@ -74,7 +73,7 @@ function Headline({ name }: { name: string }) {
           [countries, 'countries'],
         ].map(([v, l, t]) => (
           <div key={l as string} title={t as string | undefined}>
-            <dd className="font-display tabular text-4xl text-ink-50 sm:text-5xl">{v}</dd>
+            <dd className="font-display tabular text-4xl text-ink-50">{v.toLocaleString('en')}</dd>
             <dt className="mt-1 text-sm text-ink-400">{l}</dt>
           </div>
         ))}
@@ -98,8 +97,7 @@ function WhereSection({ name }: { name: string }) {
   }, [countries]);
   return (
     <Section name={name} id="tool-map" title="Where it is used" data={() => [...countries].sort((a, b) => b[1] - a[1]).map(([country, projects]) => ({ country, projects }))} className="lg:col-span-2" ignore={['country']}
-      note="Regional studies count in every country they cover."
-      fields={['period', 'decision', 'impact', 'sector', 'orgType', 'evidenceStrength', 'search']}>
+      note="Regional studies count in every country they cover.">
       {records.length ? (
         <WorldMap valueByCountry={atlas} maxValue={Math.max(1, ...atlas.values())}
           selected={valuesOf(filters.country).map(toAtlasName)}
@@ -120,7 +118,7 @@ function UsedForSection({ name, color }: { name: string; color: string }) {
   const unspecified = records.filter((r) => decisionOf(r) === OTHER_DECISION).length;
   return (
     <Section name={name} id="tool-purpose" title="Used for" data={() => [...decisions.map((d) => ({ decision: d.name, projects: d.count })), { decision: 'Not specified', projects: unspecified }]}
-      ignore={['decision']} fields={['country', 'period', 'impact', 'sector', 'orgType', 'evidenceStrength']}>
+      ignore={['decision']}>
       {decisions.length
         ? <HorizontalBarChart data={decisions} colorOf={() => color} label="Grid decision" unit="projects" />
         : <EmptyState title="No decision named in these projects’ sources" />}
@@ -132,12 +130,13 @@ function UsedForSection({ name, color }: { name: string; color: string }) {
 function PerYearSection({ name, color }: { name: string; color: string }) {
   // A timeline: the study-year filter does not apply.
   const { records } = useToolRecords('tool-years', name, ['period', 'undated']);
+  const [from] = useTimelineFrom();
+  const years = useMemo(() => projectsPerYear(records, from, THIS_YEAR), [records, from]);
   const undated = records.filter((r) => !r.year).length;
   return (
-    <Section name={name} id="tool-years" title="Projects per year" data={() => [...projectsPerYear(records, THIS_YEAR - 14, THIS_YEAR).map((y) => ({ year: y.year, projects: y.open + y.proprietary })), { year: 'unknown', projects: undated }]} years={false} ignore={['period', 'undated']}
-      note={`${THIS_YEAR} is still in progress.`}
-      fields={['country', 'decision', 'impact', 'sector', 'orgType', 'evidenceStrength']}>
-      <YearBars years={projectsPerYear(records, THIS_YEAR - 14, THIS_YEAR)} split={false} color={color} />
+    <Section name={name} id="tool-years" title="Projects per year" data={() => [...years.map((y) => ({ year: y.year, projects: y.open + y.proprietary })), { year: 'unknown', projects: undated }]} years="from" ignore={['period', 'undated']}
+      note={`${THIS_YEAR} is still in progress.`}>
+      <YearBars years={years} split={false} color={color} />
       <CoverageBar known={records.length - undated} unknown={undated} knownLabel="projects with a known year" unknownLabel="with an unknown year, not shown" />
     </Section>
   );
@@ -148,8 +147,7 @@ function UsersSection({ name }: { name: string }) {
   const { records } = useToolRecords('tool-users', name);
   const orgs = useMemo(() => organizationDirectory(records).filter((o) => o.name !== info.vendor), [records, info.vendor]);
   return (
-    <Section name={name} id="tool-users" title="Top users" data={() => orgs.map((o) => ({ organization: o.name, type: orgGroupLabel(o.group), projects: o.projects, countries: o.countries.join('; ') }))}
-      fields={['country', 'period', 'decision', 'impact', 'sector', 'orgType']}>
+    <Section name={name} id="tool-users" title="Top users" data={() => orgs.map((o) => ({ organization: o.name, type: orgGroupLabel(o.group), projects: o.projects, countries: o.countries.join('; ') }))}>
       {orgs.length ? (
         <>
           <ul className="divide-y divide-ink-800/80">
@@ -180,8 +178,7 @@ function DecisionsSection({ name }: { name: string }) {
     [records],
   );
   return (
-    <Section name={name} id="tool-decisions" title="Real grid decisions" note="Used or commissioned by a grid operator, utility, regulator or ministry."
-      fields={['country', 'period', 'decision', 'sector', 'search']}>
+    <Section name={name} id="tool-decisions" title="Real grid decisions" note="Used or commissioned by a grid operator, utility, regulator or ministry.">
       {notable.length ? <ul className="-my-4 divide-y divide-ink-800/80">{notable.map((r) => <ProjectRow key={r.project_id} r={r} />)}</ul> : <EmptyState title="None documented for these filters" />}
       <Link href={`/projects${filtersToSearch({ ...filters, toolName: name })}`} className="mt-3 inline-block text-sm text-brand-300 hover:text-brand-200">All {name} projects</Link>
     </Section>
@@ -195,9 +192,10 @@ function BuildersSection({ name }: { name: string }) {
   const builders = useMemo(() => contributorsInWindow([name], windowMonths(filters.period), CONTRIBUTORS, metric), [name, filters.period, metric]);
   return (
     <section id="builders" className="scroll-mt-20">
-      <ChartCard id="tool-builders" className="h-full" data={() => builders.map((o) => ({ organization: o.name, [metric]: o.count, people: o.people, url: o.url }))} title={`Who builds ${name}`} fields={['period']} years undatedNote={false} ignore={TOOL_IGNORE}
+      <ChartCard id="tool-builders" className="h-full" data={() => builders.map((o) => ({ organization: o.name, [metric]: o.count, people: o.people, url: o.url }))} title={`Who builds ${name}`} years undatedNote={false} ignore={TOOL_IGNORE}
         description="Contributors by the company on their GitHub profile."
         actions={<MetricSwitch value={metric} onChange={setMetric} />}>
+        <ContributionFilterNote filters={filters} />
         <ContributorBars orgs={builders} metric={metric} id="tool_builders" />
         <ContributionSource tools={[name]} />
         <ContributionCaveat />
@@ -212,8 +210,7 @@ function ProvidersSection({ name, wide }: { name: string; wide: boolean }) {
   const providers = useMemo(() => serviceProviders(records), [records]);
   return (
     <Section name={name} id="tool-providers" className={wide ? 'lg:col-span-2' : ''} title={`Companies offering ${name} services`}
-      note={isOpenSource(name) ? undefined : `${info.vendor} itself isn’t listed.`}
-      fields={['country', 'period']}>
+      note={isOpenSource(name) ? undefined : `${info.vendor} itself isn’t listed.`}>
       <ProviderList list={providers} id="tool_providers" />
     </Section>
   );
@@ -231,9 +228,7 @@ function ToolProfile({ name }: { name: string }) {
 
   return (
     <div>
-      <header className="relative pb-10 pt-12 md:pt-16">
-        <div className="pointer-events-none absolute -inset-x-40 -top-14 bottom-0 -z-10" aria-hidden="true"
-          style={{ background: `radial-gradient(50rem 20rem at 30% 0%, ${color}33, transparent 70%)` }} />
+      <header className="pb-10 pt-12 md:pt-16">
         <div className="flex flex-col gap-6 md:flex-row md:items-end">
           <ToolLogo name={name} size={88} />
           <div className="min-w-0 flex-1">
@@ -261,11 +256,13 @@ function ToolProfile({ name }: { name: string }) {
             )}
           </div>
         </div>
+        <BrushDots wide className="mt-8" />
       </header>
 
       <Headline name={name} />
       {/* Two columns on wide screens; cards in a row share one height. */}
-      <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+        <section id="tool-sources" className="scroll-mt-20 lg:col-span-2"><Sources tool={name} /></section>
         <WhereSection name={name} />
         <UsedForSection name={name} color={color} />
         <PerYearSection name={name} color={color} />

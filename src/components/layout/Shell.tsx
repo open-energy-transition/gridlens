@@ -5,6 +5,8 @@ import { TOOLS } from '../../lib/tools';
 import ToolLogo from '../common/ToolLogo';
 import GitHubIcon from '../common/GitHubIcon';
 import AskBox from '../common/AskBox';
+import { OPEN_SOURCE, PROPRIETARY } from '../../lib/colors';
+import VillageNight from '../common/VillageNight';
 
 const REPO = 'https://github.com/open-energy-transition/gridlens';
 export const SUGGEST_URL = `${REPO}/issues/new/choose`;
@@ -45,7 +47,10 @@ function ToolItems({ onPick }: { onPick?: () => void }) {
     <>
       {(['open_source', 'proprietary'] as const).map((lic) => (
         <div key={lic}>
-          <p className="px-2 pb-1 pt-2 text-[11px] uppercase tracking-[0.14em] text-ink-500">{lic === 'open_source' ? 'Open source' : 'Proprietary'}</p>
+          <p className="flex items-center gap-2 px-2 pb-1 pt-2 text-xs text-ink-400">
+            <span className="h-2 w-2 rounded-full" style={{ background: lic === 'open_source' ? OPEN_SOURCE : PROPRIETARY }} aria-hidden="true" />
+            {lic === 'open_source' ? 'Open source' : 'Proprietary'}
+          </p>
           <ul className="grid grid-cols-2 gap-0.5">
             {SORTED_TOOLS.filter((t) => t.license === lic).map((t) => (
               <li key={t.name}>
@@ -77,11 +82,11 @@ function Dropdown({ label, active, children, width = 'w-56' }: { label: string; 
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-        className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-sm transition-colors ${active || open ? 'bg-ink-800 text-ink-50' : 'text-ink-400 hover:text-ink-100'}`}>
+        className={`${navClass(active || open)} flex items-center gap-1`}>
         {label}<ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className={`absolute left-0 top-full z-40 mt-2 ${width} rounded-2xl border border-ink-800 bg-ink-950/95 p-2 shadow-2xl shadow-black/50 backdrop-blur-md`}>
+        <div className={`absolute left-0 top-full z-40 mt-2 ${width} rounded-lg border border-ink-700 bg-ink-950 p-2 shadow-2xl shadow-black/60`}>
           {children(() => setOpen(false))}
         </div>
       )}
@@ -89,8 +94,9 @@ function Dropdown({ label, active, children, width = 'w-56' }: { label: string; 
   );
 }
 
+/** A page link in the top bar; the current page is marked with a dot underneath. */
 function navClass(active: boolean) {
-  return `block rounded-full px-3 py-1.5 text-sm transition-colors ${active ? 'bg-ink-800 text-ink-50' : 'text-ink-400 hover:text-ink-100'}`;
+  return `relative block px-3 py-1.5 text-sm transition-colors after:absolute after:left-1/2 after:top-full after:h-[5px] after:w-[5px] after:-translate-x-1/2 after:rounded-full after:bg-brand-500 after:transition-opacity ${active ? 'text-ink-50 after:opacity-100' : 'text-ink-300 after:opacity-0 hover:text-ink-50'}`;
 }
 
 /**
@@ -109,7 +115,7 @@ export default function Shell({ route, children }: { route: Route; children: Rea
       <header className="sticky top-0 z-30 border-b border-ink-800/70 bg-ink-950/80 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-4 px-4 md:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="GridLens home">
-            <img src="/brand/app-logo.svg" alt="" className="h-7 w-7 rounded-md" />
+            <img src="/brand/gridlens-dots.svg" alt="" className="h-7 w-7" />
             <span className="font-display text-[1.35rem] font-medium tracking-tight text-ink-50">GridLens</span>
           </Link>
           <nav aria-label="Pages" className="ml-4 hidden items-center gap-1 lg:flex">
@@ -168,15 +174,15 @@ export default function Shell({ route, children }: { route: Route; children: Rea
           <nav aria-label="Pages" className="h-[calc(100vh-3.5rem)] overflow-y-auto px-4 pb-10 pt-2">
             <ul className="space-y-1">
               {[...TOP, { path: '/ask', label: 'Ask GridLens' }].map((p) => (
-                <li key={p.path}><Link href={p.path} onClick={() => setMenu(false)} className={`${navClass(route.page === p.path)} py-2.5 text-base`}>{p.label}</Link></li>
+                <li key={p.path}><Link href={p.path} onClick={() => setMenu(false)} className={`block px-3 py-2.5 text-base ${route.page === p.path ? 'text-ink-50' : 'text-ink-300'}`}>{p.label}</Link></li>
               ))}
             </ul>
-            <p className="mt-6 px-3 text-xs uppercase tracking-[0.14em] text-ink-500">Tools</p>
+            <p className="font-display mt-6 px-3 text-lg text-ink-50">Tools</p>
             <ToolItems onPick={() => setMenu(false)} />
-            <p className="mt-6 px-3 text-xs uppercase tracking-[0.14em] text-ink-500">About</p>
+            <p className="font-display mt-6 px-3 text-lg text-ink-50">About</p>
             <ul className="mt-1 space-y-1">
               {ABOUT.map((p) => (
-                <li key={p.path}><Link href={p.path} onClick={() => setMenu(false)} className={`${navClass(route.page === p.path)} py-2.5 text-base`}>{p.label}</Link></li>
+                <li key={p.path}><Link href={p.path} onClick={() => setMenu(false)} className={`block px-3 py-2.5 text-base ${route.page === p.path ? 'text-ink-50' : 'text-ink-300'}`}>{p.label}</Link></li>
               ))}
             </ul>
             <a href={SUGGEST_URL} target="_blank" rel="noreferrer" className="mt-6 block rounded-full border border-ink-700 px-4 py-2.5 text-center text-ink-200">
@@ -195,9 +201,11 @@ export default function Shell({ route, children }: { route: Route; children: Rea
                   <a
                     href={`#${s.id}`}
                     onClick={(e) => { e.preventDefault(); document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth' }); history.replaceState(null, '', `${location.pathname}${location.search}#${s.id}`); }}
-                    className={`flex items-center gap-2.5 transition-colors ${current === s.id ? 'text-ink-50' : 'text-ink-500 hover:text-ink-200'}`}
+                    className={`flex items-center gap-2.5 transition-colors ${current === s.id ? 'text-ink-50' : 'text-ink-400 hover:text-ink-100'}`}
                   >
-                    <span className={`h-1.5 w-1.5 shrink-0 ${current === s.id ? 'bg-brand-500' : 'bg-ink-700'}`} aria-hidden="true" />
+                    <span className="flex h-2 w-2 shrink-0 items-center justify-center" aria-hidden="true">
+                      <span className={`rounded-full transition-all ${current === s.id ? 'h-2 w-2 bg-brand-500' : 'h-1 w-1 bg-ink-500'}`} />
+                    </span>
                     {s.label}
                   </a>
                 </li>
@@ -208,27 +216,28 @@ export default function Shell({ route, children }: { route: Route; children: Rea
         <main className="min-w-0 flex-1 pb-20">{children}</main>
       </div>
 
-      <footer className="border-t border-ink-800/70">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-8 text-sm text-ink-500 md:flex-row md:items-center md:px-6">
-          <a href="https://openenergytransition.org/" target="_blank" rel="noreferrer" className="flex items-center gap-2.5 hover:text-ink-300">
-            <span className="flex h-6 w-6 items-center justify-center rounded bg-ink-50 p-1">
+      <footer>
+        <VillageNight />
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 pb-6 pt-2 text-sm text-ink-400 md:flex-row md:items-center md:gap-4 md:px-6">
+          <a href="https://openenergytransition.org/" target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2.5 hover:text-ink-200">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink-50 p-1">
               <img src="/brand/oet-mark-only.svg" alt="" className="h-full w-full object-contain" />
             </span>
             Built and maintained by Open Energy Transition
           </a>
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 md:ml-auto">
-            <Link href="/about" className="hover:text-ink-200">Methodology</Link>
-            <Link href="/about/changelog" className="hover:text-ink-200">Changelog</Link>
-            <Link href="/projects" className="hover:text-ink-200">Download data</Link>
-            <Link href="/about/contact" className="hover:text-ink-200">Contact</Link>
-            <a href="https://www.openenergytransition.org/imprint" target="_blank" rel="noreferrer" className="hover:text-ink-200">Imprint</a>
-            <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-ink-200">GitHub</a>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-5 md:ml-auto [&_a]:flex [&_a]:min-h-11 [&_a]:items-center [&_a]:hover:text-ink-200">
+            <Link href="/about">Methodology</Link>
+            <Link href="/about/changelog">Changelog</Link>
+            <Link href="/projects">Download data</Link>
+            <Link href="/about/contact">Contact</Link>
+            <a href="https://www.openenergytransition.org/imprint" target="_blank" rel="noreferrer">Imprint</a>
+            <a href={REPO} target="_blank" rel="noreferrer">GitHub</a>
           </nav>
         </div>
-        <p className="mx-auto max-w-[1440px] px-4 pb-8 text-xs text-ink-600 md:px-6">
+        <p className="mx-auto max-w-[1440px] px-4 pb-8 text-xs text-ink-500 md:px-6">
           No cookies, no tracking. Product names and logos are trademarks of their owners, used only to identify the tools;
           GridLens is independent and not endorsed by any vendor.{' '}
-          <Link href="/about/legal" className="underline decoration-ink-700 underline-offset-2 hover:text-ink-300">Legal &amp; privacy</Link>
+          <Link href="/about/legal" className="inline-flex min-h-11 items-center underline decoration-ink-700 underline-offset-2 hover:text-ink-300 md:min-h-6">Legal &amp; privacy</Link>
         </p>
       </footer>
     </div>

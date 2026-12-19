@@ -20,6 +20,8 @@ export function writeParam(key: string, value: string, fallback: string): void {
   if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`) window.history.replaceState(window.history.state, '', url);
 }
 
+const CHANGE = 'gridlens:urlstate';
+
 /**
  * A view setting kept in the URL (e.g. ?purpose_show=share), like the filters, so a copied link restores
  * exactly what the reader sees. Follows back/forward and navigation.
@@ -30,9 +32,16 @@ export function useUrlState(key: string, fallback: string): [string, (v: string)
   useEffect(() => {
     const sync = () => setValue(readParam(key, fallback));
     sync();
+    // Two controls bound to the same key (e.g. one slider in two cards) stay in step.
+    const same = (e: Event) => { if ((e as CustomEvent<string>).detail === key) sync(); };
     window.addEventListener('popstate', sync);
-    return () => window.removeEventListener('popstate', sync);
+    window.addEventListener(CHANGE, same);
+    return () => { window.removeEventListener('popstate', sync); window.removeEventListener(CHANGE, same); };
   }, [key, fallback, route]);
-  const set = useCallback((v: string) => { setValue(v); writeParam(key, v, fallback); }, [key, fallback]);
+  const set = useCallback((v: string) => {
+    setValue(v);
+    writeParam(key, v, fallback);
+    window.dispatchEvent(new CustomEvent(CHANGE, { detail: key }));
+  }, [key, fallback]);
   return [value, set];
 }

@@ -1,4 +1,4 @@
-import { UNKNOWN } from '../../lib/colors';
+import { UNKNOWN, UNKNOWN_STRIPE } from '../../lib/colors';
 
 /**
  * How much of the data a chart can use: a thin bar split into entries with the information (solid) and
@@ -18,7 +18,7 @@ export default function CoverageBar({ known, unknown, knownLabel, unknownLabel }
     <div className="mt-5">
       <div className="flex h-2 overflow-hidden rounded-full" role="img" aria-label={`${known} ${knownLabel}, ${unknown} ${unknownLabel}`}>
         <span className="bg-ink-400" style={{ width: `${(100 * known) / total}%` }} />
-        <span style={{ width: `${(100 * unknown) / total}%`, background: `repeating-linear-gradient(135deg, ${UNKNOWN} 0 4px, #2a2e40 4px 8px)` }} />
+        <span style={{ width: `${(100 * unknown) / total}%`, background: `repeating-linear-gradient(135deg, ${UNKNOWN} 0 4px, ${UNKNOWN_STRIPE} 4px 8px)` }} />
       </div>
       <div className="mt-2 flex flex-wrap justify-between gap-x-6 gap-y-1 text-xs">
         <span className="text-ink-300"><span className="tabular text-ink-100">{known.toLocaleString('en')}</span> {knownLabel}</span>

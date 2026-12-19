@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { goAsk } from '../../lib/router';
-import { LOVE_QUESTION } from '../../lib/love';
 
-const HERO_EXAMPLES = ['Which regulators use PLEXOS in Africa?', 'Who uses PyPSA in India?', 'Which tools are used for resource adequacy?', LOVE_QUESTION];
-
-/** Question field: compact in the header (press "/" to focus), larger with examples on the overview. */
+/** Question field: compact in the header (press "/" to focus), larger on the overview. */
 export default function AskBox({ variant }: { variant: 'header' | 'hero' }) {
   const [q, setQ] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -32,31 +29,25 @@ export default function AskBox({ variant }: { variant: 'header' | 'hero' }) {
   if (header) {
     return (
       <form onSubmit={submit} role="search" className="relative hidden md:block">
-        <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
+        <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
         <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Ask GridLens a question"
           placeholder="Ask GridLens…"
           className="peer w-52 rounded-full border border-ink-700 bg-ink-900/70 py-1.5 pl-8 pr-8 text-sm text-ink-50 placeholder:text-ink-400 transition-[width,border-color] focus:w-80 focus:border-brand-400 focus:outline-none xl:w-64" />
-        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-ink-700 px-1.5 text-[11px] leading-4 text-ink-500 peer-focus:hidden">/</kbd>
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-ink-700 px-1.5 text-[11px] leading-4 text-ink-400 peer-focus:hidden">/</kbd>
       </form>
     );
   }
   return (
-    <div className="mt-8 max-w-2xl">
-      <form onSubmit={submit} role="search" className="flex gap-2">
-        <label className="relative flex-1">
-          <span className="sr-only">Ask GridLens a question</span>
-          <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500" />
-          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask a question, e.g. who uses PLEXOS?"
-            className="w-full rounded-xl border border-ink-700 bg-ink-900/80 py-3 pl-10 pr-3 text-ink-50 placeholder:text-ink-500 focus:border-brand-400 focus:outline-none" />
-        </label>
-        <button type="submit" className="rounded-xl bg-brand-500 px-5 font-medium text-ink-950 hover:bg-brand-400">Ask</button>
-      </form>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {HERO_EXAMPLES.map((x) => (
-          <button key={x} type="button" onClick={() => goAsk(x)}
-            className="rounded-full border border-ink-800 px-3 py-1 text-sm text-ink-400 hover:border-ink-600 hover:text-ink-100">{x}</button>
-        ))}
-      </div>
-    </div>
+    <form onSubmit={submit} role="search" className="mt-8 flex max-w-xl items-center gap-2.5">
+      <label className="relative flex-1">
+        <span className="sr-only">Ask GridLens a question</span>
+        <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-400" />
+        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask a question, e.g. who uses PLEXOS?"
+          className="h-12 w-full rounded-full border border-ink-700 bg-ink-900/60 pl-11 pr-4 text-ink-50 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none" />
+      </label>
+      <button type="submit" aria-label="Ask" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-500 text-ink-950 transition-colors hover:bg-brand-400">
+        <ArrowRight size={20} />
+      </button>
+    </form>
   );
 }
