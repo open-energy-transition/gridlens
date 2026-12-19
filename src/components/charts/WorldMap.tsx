@@ -23,13 +23,11 @@ interface WorldMapProps {
   unit?: string;
   /** More lines in the tooltip for a country, e.g. the tools used there. */
   details?: (name: string) => ReactNode;
-  /** Click on a country (atlas name). */
-  onSelect?: (name: string) => void;
   /** Countries shown as selected (atlas names). */
   selected?: string[];
 }
 
-export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'projects', details, onSelect, selected }: WorldMapProps) {
+export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'projects', details, selected }: WorldMapProps) {
   const [loadError, setLoadError] = useState(false);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [position, setPosition] = useState<{ coordinates: [number, number]; zoom: number }>({
@@ -38,6 +36,13 @@ export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'pr
   });
   const [tooltip, setTooltip] = useState<{ x: number; y: number; name: string; value: number } | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  // On a narrow map (phones) the country box sits under the map, full width, instead of floating over it
+  // where it would be cut off at the edges.
+  const narrow = (wrapperRef.current?.clientWidth ?? 800) < 560;
+  const show = (e: { clientX: number; clientY: number }, name: string, value: number) => {
+    const rect = wrapperRef.current?.getBoundingClientRect();
+    if (rect) setTooltip({ x: e.clientX - rect.left, y: e.clientY - rect.top, name, value });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -70,7 +75,9 @@ export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'pr
   }
 
   return (
-    <div ref={wrapperRef} className="dot-grid relative overflow-hidden border-y border-ink-800">
+    <div className="relative">
+    <div ref={wrapperRef} className="dot-grid relative overflow-hidden border-y border-ink-800"
+      onClick={(e) => { if (!(e.target as Element).closest('[data-country]')) setTooltip(null); }}>
       {/* Zoom controls */}
       <div data-noexport className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-full border border-ink-700 bg-ink-950/90">
         <button
@@ -150,20 +157,19 @@ export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'pr
                   <Geography
                     key={geo.rsmKey}
                     geography={geo}
+                    data-country={name}
                     onMouseEnter={(e) => {
                       setHoveredKey(geo.rsmKey);
                       onHover?.(name);
-                      const rect = wrapperRef.current?.getBoundingClientRect();
-                      if (rect) {
-                        setTooltip({ x: e.clientX - rect.left, y: e.clientY - rect.top, name, value });
-                      }
+                      show(e, name, value);
                     }}
                     onMouseLeave={() => {
                       setHoveredKey(null);
                       onHover?.(null);
                       setTooltip(null);
                     }}
-                    onClick={() => value > 0 && onSelect?.(name)}
+                    // A tap (touch has no hover) opens the country's box; it never filters.
+                    onClick={(e) => { setHoveredKey(geo.rsmKey); show(e, name, value); }}
                     fill={isHovered ? MAP_HOVER : mapColorFor(value, maxValue)}
                     stroke={selected?.includes(name) ? MAP_HOVER : MAP_BORDER}
                     strokeWidth={(selected?.includes(name) ? 1.6 : 0.5) / position.zoom}
@@ -176,17 +182,28 @@ export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'pr
         </ZoomableGroup>
       </ComposableMap>
 
-      {tooltip && (
+    </div>
+      {tooltip && (narrow ? (
+        <div data-noexport className="mt-2 flex items-start justify-between gap-3 border border-ink-700 bg-ink-950/95 px-3 py-2 text-xs">
+          <div className="min-w-0">
+            <p className="font-semibold text-ink-50">{tooltip.name}</p>
+            <p className="text-brand-300">{tooltip.value.toLocaleString()} {unit}</p>
+            {tooltip.value > 0 && details?.(tooltip.name)}
+          </div>
+          <button type="button" onClick={() => { setTooltip(null); setHoveredKey(null); }} aria-label="Close"
+            className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center text-ink-400 hover:text-ink-100">×</button>
+        </div>
+      ) : (
         <div
           className={`pointer-events-none absolute z-20 w-max max-w-64 -translate-x-1/2 ${tooltip.y < 200 ? 'translate-y-4' : '-translate-y-[calc(100%+12px)]'} border border-ink-700 bg-ink-950/95 px-3 py-2 text-xs shadow-2xl`}
-          style={{ left: tooltip.x, top: tooltip.y }}
+          // Kept inside the map's width, so the box is never cut off at an edge.
+          style={{ left: Math.min(Math.max(tooltip.x, 136), (wrapperRef.current?.clientWidth ?? 800) - 136), top: tooltip.y }}
         >
           <p className="font-semibold text-ink-50">{tooltip.name}</p>
           <p className="text-brand-300">{tooltip.value.toLocaleString()} {unit}</p>
           {tooltip.value > 0 && details?.(tooltip.name)}
-          {tooltip.value > 0 && onSelect && <p className="mt-1.5 text-[10px] text-ink-500">{selected?.includes(tooltip.name) ? 'Click to remove this country from the filter' : selected?.length ? 'Click to add this country to the filter' : 'Click to filter every chart'}</p>}
         </div>
-      )}
+      ))}
     </div>
   );
 }

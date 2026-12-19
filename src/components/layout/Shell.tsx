@@ -171,20 +171,20 @@ export default function Shell({ route, children }: { route: Route; children: Rea
               <X size={20} />
             </button>
           </div>
-          <nav aria-label="Pages" className="h-[calc(100vh-3.5rem)] overflow-y-auto px-4 pb-10 pt-2">
+          <nav aria-label="Pages" className="h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-2">
             <ul className="space-y-1">
               {[...TOP, { path: '/ask', label: 'Ask GridLens' }].map((p) => (
                 <li key={p.path}><Link href={p.path} onClick={() => setMenu(false)} className={`block px-3 py-2.5 text-base ${route.page === p.path ? 'text-ink-50' : 'text-ink-300'}`}>{p.label}</Link></li>
               ))}
             </ul>
-            <p className="font-display mt-6 px-3 text-lg text-ink-50">Tools</p>
-            <ToolItems onPick={() => setMenu(false)} />
             <p className="font-display mt-6 px-3 text-lg text-ink-50">About</p>
             <ul className="mt-1 space-y-1">
               {ABOUT.map((p) => (
                 <li key={p.path}><Link href={p.path} onClick={() => setMenu(false)} className={`block px-3 py-2.5 text-base ${route.page === p.path ? 'text-ink-50' : 'text-ink-300'}`}>{p.label}</Link></li>
               ))}
             </ul>
+            <p className="font-display mt-6 px-3 text-lg text-ink-50">Tools</p>
+            <ToolItems onPick={() => setMenu(false)} />
             <a href={SUGGEST_URL} target="_blank" rel="noreferrer" className="mt-6 block rounded-full border border-ink-700 px-4 py-2.5 text-center text-ink-200">
               Suggest an edit
             </a>

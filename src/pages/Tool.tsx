@@ -2,7 +2,7 @@ import BrushDots from '../components/common/BrushDots';
 import { useMemo, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useChart } from '../lib/chartFilters';
-import { toggleValue, valuesOf } from '../lib/multi';
+import { valuesOf } from '../lib/multi';
 import type { Filters } from '../types';
 import { dateKey, formatDate } from '../lib/dates';
 import { filtersToSearch } from '../lib/filterParams';
@@ -84,7 +84,7 @@ function Headline({ name }: { name: string }) {
 
 function WhereSection({ name }: { name: string }) {
   // The map keeps every country visible so another one can be picked; the country filter only marks it.
-  const { records, filters, setFilters } = useToolRecords('tool-map', name, ['country']);
+  const { records, filters } = useToolRecords('tool-map', name, ['country']);
   const countries = useMemo(() => {
     const m = new Map<string, number>();
     for (const r of records) for (const c of r.countries) m.set(c, (m.get(c) ?? 0) + 1);
@@ -100,8 +100,7 @@ function WhereSection({ name }: { name: string }) {
       note="Regional studies count in every country they cover.">
       {records.length ? (
         <WorldMap valueByCountry={atlas} maxValue={Math.max(1, ...atlas.values())}
-          selected={valuesOf(filters.country).map(toAtlasName)}
-          onSelect={(n) => { const c = [...countries.keys()].find((k) => toAtlasName(k) === n) ?? n; setFilters({ ...filters, country: toggleValue(filters.country, c) }); }} />
+          selected={valuesOf(filters.country).map(toAtlasName)} />
       ) : <EmptyState />}
     </Section>
   );
