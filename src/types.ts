@@ -89,5 +89,5 @@ export const EMPTY_FILTERS: Filters = {
   search: '',
 };
 
-/** What a reader sees first: the last five years. URLs and "Clear all" are relative to this. */
+/** What a reader sees first: the last two years. URLs and "Clear all" are relative to this. */
 export const DEFAULT_FILTERS: Filters = { ...EMPTY_FILTERS, period: '2' };

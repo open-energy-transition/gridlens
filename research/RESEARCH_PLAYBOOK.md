@@ -54,10 +54,10 @@ build history:
    (client-side JS / bot-protection / CSRF forms as of Nov 2026 — may be
    easier from a different network/browser environment; worth retrying
    rather than assuming still-blocked).
-3. **LinkedIn staff-profile and job-posting search.** Searching for staff
-   job titles/descriptions mentioning the tool by name at a target
-   organization. Effective for confirming direct use when no public
-   document exists.
+3. **LinkedIn staff-profile and job-posting search.** Staff profiles and
+   job ads naming the tool at a target organization are leads only: they
+   are not evidence (see "What counts as use" in `data/DATA_SCHEMA.md`);
+   find the organization's own document before adding a row.
 4. **Vendor case-study archives.** Tool vendors (Energy Exemplar for
    PLEXOS, etc.) publish client case studies — useful as a *lead*, but
    weaker evidence than the organization's own words; verify with a second,
@@ -151,11 +151,10 @@ evidence, the model only judges short excerpts, and a script checks the model's 
 - **Search cheaply before searching deeply.** Per country, three plain searches first; run the full search
   only when a hit names both the tool and the country. This skipped 40-60% of the countries for some tools
   without losing findings in a replay of earlier waves.
-- **Readers make the same mistakes; give them these rules.** Not users: resellers and
-  distributors, funders, data providers, training or course participants, bachelor and master theses or other
-  student projects (PhD theses count), and organizations whose system others
-  modelled (`subject_of_study`, shown but not counted). Vendors and developers count when their own team ran the
-  tool for a study; buying or renewing a licence counts, a tender seeking consultants does not. One canonical name per organization ("Government of Kenya", not four spellings), and
+- **Readers make the same mistakes; give them these rules.** The "What counts as use" list in
+  `data/DATA_SCHEMA.md` (no funders, data providers, trainees, bachelor/master theses, tenders, job ads, profiles,
+  client lists, events, resellers or intervenor consultants; PhD theses and vendors running their own tool for a
+  study count; buying or renewing a licence counts). One canonical name per organization ("Government of Kenya", not four spellings), and
   never merge organizations across countries. Match ambiguous tool names case-sensitively (LEAP, TIMES; "SDDP"
   in lower case is usually the algorithm, not PSR's tool).
 - **Dates.** `python3 scripts/check_evidence.py dates` collects Crossref dates, page and PDF metadata and text
@@ -168,6 +167,9 @@ evidence, the model only judges short excerpts, and a script checks the model's 
 - **Links.** `python3 scripts/check_evidence.py links --apply` finds dead source links and writes their
   archive.org copy to `archive_url` (the site links to it). 401/403/429 are bot walls, not dead links. Replace
   links to pirate mirrors (sci-hub) with the doi.org link.
+- **Two independent reviews.** In December 2026 every published row was checked against its source twice;
+  rows both reviews judged not to be use were set to `candidate` with the reason in `notes`. Every new project
+  gets a final review before it is published.
 - **Audit before a PR.** `npm run audit-data -- --out research/audit` lists vendors as users, categories
   outside a tool's scope, future years and placeholder titles (CI fails on these), plus evidence that never
   names the tool, projects mixing studies in different countries, and grid operators and regulators with a

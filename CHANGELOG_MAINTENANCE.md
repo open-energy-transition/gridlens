@@ -15,7 +15,7 @@ entry to `src/data/changelog.json` in the **same commit/session** as the
 data change:
 
 - A new organization is added to the catalogue (confirmed direct_user,
-  commissioner, consultant_modeler, researcher, or subject_of_study role)
+  commissioner, consultant_modeler, research_user, or subject_of_study role)
 - An organization is removed (evidence didn't hold up on review)
 - An organization's role/classification is corrected (e.g. consultant_modeler
   -> research_user, or a rejected->confirmed reversal)

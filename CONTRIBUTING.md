@@ -31,9 +31,9 @@ validate-data` catches most of these).
 ## 2. App contributions (features, fixes, performance, design)
 
 Standard GitHub flow: fork, branch, PR. Before opening a PR:
-- `npm run build` must show 0 TypeScript errors.
+- `npm run build`, `npm run test` and `npm run lint` must pass.
 - If it's a visible UI change, include a screenshot in the PR description.
-- Match the existing Tailwind v4 / OET-brand conventions already in the
+- Match the existing Tailwind v4 design tokens and conventions already in the
   codebase (see `AGENTS.md`'s "Workflow: contributing an app change")
   rather than introducing a new styling approach.
 - No new backend/server dependency, no paid API keys — this app is

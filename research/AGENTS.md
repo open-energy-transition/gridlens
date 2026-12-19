@@ -10,7 +10,7 @@ summary.
    `gap_confirmed` worth re-checking).
 2. Search: try the organization's own first-person documents first
    (planning docs, procurement notices), then development-bank procurement
-   APIs, then LinkedIn/vendor-archive/non-English-language search — see
+   APIs, then vendor-archive/non-English-language search (LinkedIn and job ads as leads only) — see
    `RESEARCH_PLAYBOOK.md` for which have actually worked and why.
 3. Add confirmed findings to `../data/raw/catalogue.jsonl` (one unified
    file for every tool) — see `../data/AGENTS.md`.
@@ -33,6 +33,7 @@ checking before anything touches `catalogue.jsonl`.
 
 ## Don't delete a rejected lead
 
-A `status=rejected` row stays in `catalogue.jsonl` (not deleted) so a future wave
+A lead that did not hold up stays in `catalogue.jsonl` (`candidate` with the reason in
+`notes`, or `rejected`), not deleted, so a future wave
 doesn't repeat the same dead-end search. See `RESEARCH_PLAYBOOK.md`'s
 "stale negatives" section for when it's actually worth re-checking one.

@@ -21,7 +21,7 @@ const PARAM: Record<keyof Filters, string> = {
 
 const KEYS = Object.keys(PARAM) as (keyof Filters)[];
 
-/** Number of filters that differ from the defaults (the last five years). */
+/** Number of filters that differ from the defaults (the last two years). */
 export function activeCount(filters: Filters): number {
   return KEYS.filter((k) => filters[k].trim() !== DEFAULT_FILTERS[k]).length;
 }

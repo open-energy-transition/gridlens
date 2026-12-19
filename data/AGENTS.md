@@ -21,8 +21,10 @@ standards. This file is just the auto-loaded summary.
   evidence for the specific grid-decision purpose — `sync_dataset.py`
   infers them automatically otherwise and marks that honestly.
 - Fill in `institution_category` (enum in `data/schema.json`) for every
-  new entry — it's the fallback signal used when `decision_type` can't be
-  set directly.
+  new entry — it drives the organization-type filter and the impact rating.
+- Only real use counts: funders, data providers, training participants,
+  bachelor/master theses, tenders, job ads, profiles, client lists and the
+  other cases in `DATA_SCHEMA.md` "What counts as use" are not users.
 
 ## Never hand-edit
 
