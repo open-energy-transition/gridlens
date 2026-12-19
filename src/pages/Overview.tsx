@@ -17,6 +17,7 @@ import Builders from '../sections/Builders';
 import AskBox from '../components/common/AskBox';
 import DotField from '../components/common/DotField';
 import { usersOf } from '../lib/orgTypes';
+import { TIMELINE_FROM } from '../lib/timeline';
 
 const THIS_YEAR = new Date().getFullYear();
 
@@ -62,17 +63,20 @@ function ToolUpdateStats() {
 }
 
 export default function Overview({ catalogue }: { catalogue: CatalogueRecord[] }) {
+  // The headline and the dot field cover the same window as the timelines: the last 10 years, dated projects only.
+  const recent = useMemo(() => catalogue.filter((r) => r.year && r.year >= TIMELINE_FROM), [catalogue]);
   const facts = useMemo(() => {
-    const orgs = new Set(catalogue.flatMap((r) => usersOf(r.organizations).map((o) => o.name)));
+    const orgs = new Set(recent.flatMap((r) => usersOf(r.organizations).map((o) => o.name)));
     return {
-      projects: catalogue.length,
-      countries: new Set(catalogue.flatMap((r) => r.countries)).size,
+      projects: recent.length,
+      countries: new Set(recent.flatMap((r) => r.countries)).size,
       organizations: orgs.size,
-      tools: new Set(catalogue.map((r) => r.tool_name)).size,
-      openTools: new Set(catalogue.filter((r) => isOpenSource(r.tool_name)).map((r) => r.tool_name)).size,
+      tools: new Set(recent.map((r) => r.tool_name)).size,
+      openTools: new Set(recent.filter((r) => isOpenSource(r.tool_name)).map((r) => r.tool_name)).size,
       open: openGrowth(catalogue, THIS_YEAR - 1),
     };
-  }, [catalogue]);
+  }, [catalogue, recent]);
+  const updated = catalogueUpdated();
 
   return (
     <div className="space-y-8 pt-8 md:space-y-10 md:pt-12">
@@ -100,6 +104,7 @@ export default function Overview({ catalogue }: { catalogue: CatalogueRecord[] }
                 </div>
               ))}
             </dl>
+            <p className="mt-1 text-sm text-ink-500">{TIMELINE_FROM}–{THIS_YEAR}{updated && <>, updated {formatDate(updated)}</>}</p>
             {facts.open.count > 0 && (
               <p className="mt-3 text-sm text-ink-400">
                 <span className="font-mono text-brand-300">{facts.open.count.toLocaleString('en')}</span> open-source projects in {THIS_YEAR - 1}
@@ -109,16 +114,15 @@ export default function Overview({ catalogue }: { catalogue: CatalogueRecord[] }
             )}
           </header>
           <figure className="min-w-0">
-            <DotField catalogue={catalogue} className="h-[470px] sm:h-[540px] lg:h-[600px]" />
+            <DotField catalogue={recent} className="h-[470px] sm:h-[540px] lg:h-[600px]" />
             <figcaption className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-400">
-              <span title="Each tool’s projects run from the oldest at the centre to the newest at the rim.">1 dot = 1 project</span>
+              <span className="basis-full text-ink-300">Every project from {TIMELINE_FROM} to {THIS_YEAR}, one dot each, oldest at the centre of its tool’s disc.</span>
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: OPEN_SOURCE }} />Open source</span>
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: PROPRIETARY }} />Proprietary</span>
               <span className="flex items-center gap-1.5" title="Larger dots: projects used or commissioned by a grid operator, utility, regulator or ministry.">
                 <span className="h-1 w-1 rounded-full bg-ink-300" /><span className="h-1.5 w-1.5 rounded-full bg-ink-300" /><span className="h-2 w-2 rounded-full bg-ink-300" />
                 Impact
               </span>
-              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full shadow-[inset_0_0_0_1px_var(--color-ink-300)]" />Year unknown</span>
             </figcaption>
           </figure>
         </div>
