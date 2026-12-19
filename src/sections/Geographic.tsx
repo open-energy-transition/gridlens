@@ -31,20 +31,19 @@ export function ToolList({ tools }: { tools?: Map<string, number> }) {
   );
 }
 
-/** Where the tools are used. Hover a country for its tools; click it to filter every chart to it. */
+/** Where the tools are used. Hover or tap a country for its tools; a country in the list below filters every chart to it. */
 export default function Geographic() {
   // The map keeps every country visible so another one can be picked; the country filter only marks it.
   const { records, filters, setFilters } = useChart('map', ['country']);
   const [metricParam, setMetric] = useUrlState('map_show', 'records');
   const metric = metricParam as Metric;
 
-  const { valueByCountry, mapValueByAtlasName, maxValue, rows, multiCountryCount, globalCount, atlasTools, atlasLabel } = useMemo(() => {
+  const { valueByCountry, mapValueByAtlasName, maxValue, rows, multiCountryCount, globalCount, atlasTools } = useMemo(() => {
     const recordCounts = new Map<string, number>();
     const toolSets = new Map<string, Set<string>>();
     const atlasRecordCounts = new Map<string, number>();
     const atlasToolSets = new Map<string, Set<string>>();
     const atlasTools = new Map<string, Map<string, number>>();
-    const atlasLabel = new Map<string, string>();
     let mcCount = 0;
     let gCount = 0;
     for (const r of records) {
@@ -58,7 +57,6 @@ export default function Geographic() {
       }
 
       const atlasName = toAtlasName(country);
-      atlasLabel.set(atlasName, country);
       if (tool) {
         if (!atlasTools.has(atlasName)) atlasTools.set(atlasName, new Map());
         const m = atlasTools.get(atlasName)!;
@@ -85,7 +83,7 @@ export default function Geographic() {
       else if (r.geo_scope === 'global') gCount += 1;
     }
 
-    return { valueByCountry: source, mapValueByAtlasName: atlasSource, maxValue: max, rows: rowList, multiCountryCount: mcCount, globalCount: gCount, atlasTools, atlasLabel };
+    return { valueByCountry: source, mapValueByAtlasName: atlasSource, maxValue: max, rows: rowList, multiCountryCount: mcCount, globalCount: gCount, atlasTools };
   }, [records, metric]);
 
   const unplaced = records.filter((r) => !r.countries.length && r.geo_scope !== 'global').length;
@@ -110,8 +108,7 @@ export default function Geographic() {
       <div className="flex flex-col lg:flex-row lg:gap-4">
         <div className="min-w-0 flex-1">
           <WorldMap valueByCountry={mapValueByAtlasName} maxValue={maxValue} unit={metric === 'records' ? 'projects' : 'tools'}
-            details={(n) => <ToolList tools={atlasTools.get(n)} />} selected={valuesOf(filters.country).map(toAtlasName)}
-            onSelect={(n) => pick(atlasLabel.get(n) ?? n)} />
+            details={(n) => <ToolList tools={atlasTools.get(n)} />} selected={valuesOf(filters.country).map(toAtlasName)} />
         </div>
         <MapLegend maxValue={maxValue} unitLabel={metric === 'records' ? 'Projects' : 'Tools'} />
       </div>

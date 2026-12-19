@@ -79,7 +79,7 @@ export default function Overview({ catalogue }: { catalogue: CatalogueRecord[] }
       <div>
         <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center">
           <header>
-            <h1 className="font-display text-[2.6rem] leading-[1.04] text-ink-50 sm:text-6xl 2xl:text-[4.25rem]">
+            <h1 className="font-display text-[2.6rem] leading-[1.14] sm:leading-[1.08] text-ink-50 sm:text-6xl 2xl:text-[4.25rem]">
               Which tools model the grid, <span className="dotted italic">who uses them</span>, and for which decisions.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-300">
