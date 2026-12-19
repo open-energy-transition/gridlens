@@ -172,27 +172,28 @@ export default function DataTable({ records }: DataTableProps) {
               key={key}
               type="button"
               onClick={() => toggleColumn(key)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                 active
-                  ? 'border-brand-500/50 bg-brand-500/10 text-brand-300'
-                  : 'border-ink-800 text-ink-500 hover:text-ink-300'
+                  ? 'border-ink-600 text-ink-100'
+                  : 'border-ink-800 text-ink-400 hover:text-ink-200'
               }`}
             >
+              <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-ink-50' : 'shadow-[inset_0_0_0_1px_var(--color-ink-500)]'}`} />
               {COLUMN_LABELS[key]}
             </button>
           );
         })}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-ink-800">
+      <div className="overflow-x-auto border-y border-ink-800">
         <table className="min-w-full divide-y divide-ink-800 text-sm">
-          <thead className="bg-ink-900/80">
+          <thead>
             <tr>
               {columns.map((key) => (
                 <th
                   key={key}
                   onClick={() => toggleSort(key)}
-                  className="cursor-pointer select-none whitespace-nowrap px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-ink-400 hover:text-ink-200"
+                  className="cursor-pointer select-none whitespace-nowrap px-4 py-2.5 text-left text-xs font-medium text-ink-400 hover:text-ink-100"
                 >
                   <span className="inline-flex items-center gap-1">
                     {COLUMN_LABELS[key]}
@@ -225,7 +226,7 @@ export default function DataTable({ records }: DataTableProps) {
                             {src?.archive ? 'Archived copy' : 'Link'} <ExternalLink size={12} />
                           </a>
                         ) : (
-                          <span className="text-ink-600">—</span>
+                          <span className="text-ink-500">—</span>
                         )}
                         <a
                           href={correctionUrl(r.project_id, safe(r.project_title))}
@@ -286,7 +287,7 @@ export default function DataTable({ records }: DataTableProps) {
                   const value = cellText(r, key);
                   return (
                     <td key={key} className="max-w-xs truncate px-4 py-2.5 text-ink-300" title={value}>
-                      {value || <span className="text-ink-600">—</span>}
+                      {value || <span className="text-ink-500">—</span>}
                     </td>
                   );
                 })}

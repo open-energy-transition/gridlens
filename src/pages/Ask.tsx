@@ -1,5 +1,6 @@
+import BrushDots from '../components/common/BrushDots';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowUpRight, Check, Copy, Cpu, Lock, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, Copy, Cpu, Lock, Search, Sparkles } from 'lucide-react';
 import type { CatalogueRecord } from '../types';
 import { Link } from '../lib/router';
 import { filtersToSearch } from '../lib/filterParams';
@@ -8,6 +9,10 @@ import { PRESETS, interpret, summarize, type Provider, type Summary } from '../l
 import { isLoveQuestion, LOVE_QUESTION } from '../lib/love';
 import { isOpenSource } from '../lib/tools';
 import LoveHearts from '../components/common/LoveHearts';
+import DotBar, { DotUnit } from '../components/charts/DotBar';
+import { OPEN_SOURCE } from '../lib/colors';
+import { countRows } from '../lib/dots';
+import { useFillIn, useWidth } from '../lib/dotHooks';
 
 const EXAMPLES = [
   LOVE_QUESTION,
@@ -102,53 +107,59 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
     } else setQuery(read(q));
   }
 
-  const maxGroup = answer?.groups[0]?.count ?? 1;
+  // The groups as rows of dots; with a long list only the first twelve are drawn.
+  const maxGroup = Math.max(1, ...(answer?.groups.slice(0, 12).map((g) => g.count) ?? []));
+  const [groupTrack, groupWidth] = useWidth<HTMLDivElement>();
+  const [groupList, groupFill] = useFillIn<HTMLOListElement>();
+  const groupLayout = groupWidth ? countRows(maxGroup, groupWidth) : null;
   return (
     <div className="pt-10 md:pt-14">
       <h1 className="font-display text-5xl text-ink-50">Ask GridLens</h1>
+      <BrushDots wide className="mt-4" />
       <p className="mt-4 max-w-2xl text-lg text-ink-300">
         Ask about tools, organizations, countries and decisions. Answers are counted from the catalogue in your browser and link to
         their sources; your question is not sent anywhere unless you connect your own AI below.
       </p>
 
-      <form onSubmit={(e) => ask(question, e)} className="mt-8 flex max-w-3xl gap-2">
+      <form onSubmit={(e) => ask(question, e)} className="mt-8 flex max-w-3xl items-center gap-2.5">
         <label className="relative flex-1">
           <span className="sr-only">Your question</span>
-          <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500" />
+          <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-400" />
           <input
             ref={field}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="e.g. Which regulators use PLEXOS in Africa?"
-            className="w-full rounded-xl border border-ink-700 bg-ink-900/80 py-3 pl-10 pr-3 text-ink-50 placeholder:text-ink-500 focus:border-brand-400 focus:outline-none"
+            className="h-12 w-full rounded-full border border-ink-700 bg-ink-900/60 pl-11 pr-4 text-ink-50 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none"
           />
         </label>
-        <button type="submit" disabled={busy} className="rounded-xl bg-brand-500 px-5 font-medium text-ink-950 hover:bg-brand-400 disabled:opacity-60">
-          {busy ? 'Asking…' : 'Ask'}
+        <button type="submit" disabled={busy} aria-label={busy ? 'Asking…' : 'Ask'} className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-500 text-ink-950 transition-colors hover:bg-brand-400 disabled:opacity-60 ${busy ? 'animate-pulse' : ''}`}>
+          <ArrowRight size={20} />
         </button>
       </form>
-      <div className="mt-3 flex max-w-3xl flex-wrap gap-2">
+      <ul className="mt-5 grid max-w-3xl gap-x-8 gap-y-1.5 text-sm sm:grid-cols-2">
         {EXAMPLES.map((x) => (
-          <button key={x} type="button" onClick={() => ask(x)} className="rounded-full border border-ink-800 px-3 py-1 text-sm text-ink-300 hover:border-ink-600 hover:text-ink-100">
-            {x}
-          </button>
+          <li key={x} className="flex items-baseline gap-2.5">
+            <span className="h-1 w-1 shrink-0 -translate-y-[3px] rounded-full bg-ink-500" aria-hidden="true" />
+            <button type="button" onClick={() => ask(x)} className="text-left text-ink-300 underline decoration-ink-700 underline-offset-4 hover:text-ink-50 hover:decoration-brand-500">{x}</button>
+          </li>
         ))}
-      </div>
+      </ul>
 
       <AiPanel provider={provider} useAi={useAi} setUseAi={setUseAi}
         setProvider={(p) => { setProvider(p); if (p) sessionStorage.setItem(STORE, JSON.stringify(p)); else sessionStorage.removeItem(STORE); }} />
 
       <OwnAssistant />
 
-      {error && <p role="alert" className="mt-6 max-w-3xl rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">{error}</p>}
+      {error && <p role="alert" className="mt-6 max-w-3xl border-l-2 border-brand-500 pl-4 text-sm text-brand-200">{error}</p>}
 
       {hearts && <LoveHearts onDone={() => setHearts(false)} />}
       {love && (
-        <section id="love" aria-live="polite" className="mt-10 max-w-3xl rounded-2xl border border-pink-400/30 bg-pink-500/[0.07] p-6">
-          <p className="font-display text-6xl text-pink-200">Yes. <span className="text-pink-400">♥</span></p>
+        <section id="love" aria-live="polite" className="mt-10 max-w-3xl border-l-2 border-rose-400 pl-6">
+          <p className="font-display text-6xl text-rose-300">Yes. <span className="text-rose-400">♥</span></p>
           <p className="mt-4 text-ink-200">
             {openProjects.toLocaleString('en')} projects in GridLens use an open-source tool, built and shared by people who wanted the grid to be
-            modelled in the open. <button type="button" onClick={() => setHearts(true)} className="text-pink-300 underline decoration-pink-500/50 underline-offset-4 hover:text-pink-200">More hearts</button>
+            modelled in the open. <button type="button" onClick={() => setHearts(true)} className="text-rose-300 underline decoration-rose-500/60 underline-offset-4 hover:text-rose-300">More hearts</button>
           </p>
           <Link href="/ask?ask=Which%20open-source%20tools%20are%20used%20most%3F" onClick={() => setTimeout(() => window.dispatchEvent(new CustomEvent('gridlens:ask', { detail: 'Which open-source tools are used most?' })))}
             className="mt-4 inline-flex items-center gap-1 text-sm text-brand-300 hover:text-brand-200">See which open-source tools are used most <ArrowUpRight size={15} /></Link>
@@ -156,24 +167,24 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
       )}
 
       {answer && query && !answer.understood && (
-        <section aria-live="polite" className="mt-10 max-w-3xl rounded-2xl border border-ink-800/80 bg-ink-950/85 p-6">
-          <p className="text-xl text-ink-50">I couldn’t find a tool, place, organization, topic or year in this question.</p>
+        <section aria-live="polite" className="card mt-10 max-w-3xl">
+          <p className="font-display text-2xl text-ink-50">I couldn’t find a tool, place, organization, topic or year in this question.</p>
           <p className="mt-3 text-sm text-ink-400">
             Name at least one of them, for example a tool (PLEXOS, PyPSA), a country or region (Chile, Africa), an organization
             (Eskom, AEMO), a kind of organization (regulators, universities) or a purpose (transmission planning, resource adequacy).
             Freer wording works when you connect your own AI below.
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {EXAMPLES.slice(0, 3).map((x) => (
-              <button key={x} type="button" onClick={() => ask(x)} className="rounded-full border border-ink-800 px-3 py-1 text-sm text-ink-300 hover:border-ink-600 hover:text-ink-100">{x}</button>
+          <ul className="mt-4 space-y-1.5 text-sm">
+            {EXAMPLES.slice(1, 4).map((x) => (
+              <li key={x}><button type="button" onClick={() => ask(x)} className="text-left text-ink-300 underline decoration-ink-700 underline-offset-4 hover:text-ink-50 hover:decoration-brand-500">{x}</button></li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
 
       {answer && query && answer.understood && (
-        <section aria-live="polite" className="mt-10 max-w-4xl rounded-2xl border border-ink-800/80 bg-ink-950/85 p-6">
-          <p className="text-xl text-ink-50">
+        <section aria-live="polite" className="card mt-10 max-w-4xl">
+          <p className="font-display text-2xl leading-snug text-ink-50">
             {columns.length ? columns.map((c) => `${c.label}: ${c.answer.projects.toLocaleString('en')} project${c.answer.projects === 1 ? '' : 's'}`).join(' · ') : answer.sentence}
           </p>
           {summary && <AiSummary summary={summary} label={provider?.label ?? 'your AI'} total={answer.projects} />}
@@ -189,21 +200,26 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
           {columns.length > 0 && <Compare columns={columns} />}
 
           {!columns.length && answer.groups.length > 0 && (
-            <ol className="mt-6 space-y-1.5">
-              {answer.groups.slice(0, 12).map((g) => (
+            <>
+            {groupLayout && <p className="mt-6 text-xs text-ink-500"><DotUnit unit={groupLayout.unit} one="project" color={OPEN_SOURCE} /></p>}
+            <ol ref={groupList} className={`mt-2 space-y-1.5 ${groupFill}`}>
+              {answer.groups.slice(0, 12).map((g, i) => (
                 <li key={g.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(0,14rem)_1fr_3rem]">
                   <span className="truncate text-ink-200" title={g.label}>{g.label}</span>
                   <span className="text-right tabular-nums text-ink-400 sm:order-last">{g.count}</span>
-                  <span className="col-span-2 h-2 rounded-full bg-brand-400/70 sm:col-span-1" style={{ width: `${Math.max(2, (g.count / maxGroup) * 100)}%` }} />
+                  <div ref={i === 0 ? groupTrack : undefined} className="col-span-2 min-w-0 sm:col-span-1">
+                    {groupLayout && <DotBar layout={groupLayout} index={i} label={`${g.label}: ${g.count} projects`} parts={[{ count: g.count, color: OPEN_SOURCE }]} />}
+                  </div>
                 </li>
               ))}
               {answer.groups.length > 12 && <li className="text-sm text-ink-500">and {answer.groups.length - 12} more</li>}
             </ol>
+            </>
           )}
 
           {answer.examples.length > 0 && (
             <>
-              <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-ink-500">Examples with sources</h2>
+              <h2 className="font-display mt-10 text-xl text-ink-50">Examples with sources</h2>
               <ul className="mt-3 divide-y divide-ink-800/80">
                 {answer.examples.map((r) => (
                   <li key={r.project_id} className="py-3">
@@ -243,7 +259,7 @@ function AiPanel({ provider, setProvider, useAi, setUseAi }: {
   }
   const field = 'mt-1 w-full rounded-lg border border-ink-700 bg-ink-900/80 px-3 py-2 text-sm text-ink-50 focus:border-brand-400 focus:outline-none';
   return (
-    <details className="mt-8 max-w-3xl rounded-2xl border border-ink-800/80 bg-ink-950/60 p-5" open={useAi}>
+    <details className="card mt-10 max-w-3xl" open={useAi}>
       <summary className="flex cursor-pointer items-center gap-2 text-ink-100">
         <Cpu size={17} /> Connect your own AI (optional)
         {provider && useAi && <span className="ml-2 rounded-full bg-brand-500/15 px-2 py-0.5 text-xs text-brand-200">{provider.label}</span>}
@@ -291,7 +307,7 @@ function OwnAssistant() {
     setTimeout(() => setCopied(false), 2000);
   }
   return (
-    <details className="mt-4 max-w-3xl rounded-2xl border border-ink-800/80 bg-ink-950/60 p-5">
+    <details className="card mt-4 max-w-3xl">
       <summary className="flex cursor-pointer items-center gap-2 text-ink-100"><Sparkles size={17} /> Use GridLens in ChatGPT, Claude or another assistant</summary>
       <p className="mt-3 text-sm text-ink-400">
         Copy this prompt into an assistant that can read web pages and run code, then add your question. It points the assistant
@@ -309,7 +325,7 @@ function OwnAssistant() {
 function Compare({ columns }: { columns: CompareColumn[] }) {
   const list = (title: string, rows: { label: string; count: number }[]) => rows.length > 0 && (
     <div className="mt-4">
-      <p className="text-xs uppercase tracking-wide text-ink-500">{title}</p>
+      <p className="text-xs text-ink-400">{title}</p>
       <ol className="mt-1.5 space-y-1 text-sm">
         {rows.map((r) => (
           <li key={r.label} className="flex justify-between gap-3"><span className="truncate text-ink-200" title={r.label}>{r.label}</span><span className="tabular-nums text-ink-400">{r.count}</span></li>
@@ -318,13 +334,13 @@ function Compare({ columns }: { columns: CompareColumn[] }) {
     </div>
   );
   return (
-    <div className={`mt-6 grid gap-px overflow-hidden rounded-xl border border-ink-800/80 bg-ink-800/80 ${columns.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+    <div className={`mt-8 grid gap-x-10 gap-y-8 ${columns.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
       {columns.map((c) => (
-        <div key={c.label} className="bg-ink-950 p-4">
+        <div key={c.label} className="border-t border-ink-700 pt-4">
           <p className="font-display text-2xl text-ink-50">{c.label}</p>
-          <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+          <dl className="mt-3 grid grid-cols-3 gap-2">
             {[[c.answer.projects, 'projects'], [c.answer.organizations, 'organizations'], [c.answer.countries, 'countries']].map(([v, l]) => (
-              <div key={l} className="rounded-lg bg-ink-900/70 py-2"><dd className="text-lg tabular-nums text-ink-50">{Number(v).toLocaleString('en')}</dd><dt className="text-[11px] text-ink-500">{l}</dt></div>
+              <div key={l}><dd className="font-mono text-lg text-ink-50">{Number(v).toLocaleString('en')}</dd><dt className="text-[11px] text-ink-400">{l}</dt></div>
             ))}
           </dl>
           {list('Top organizations', c.orgs)}
@@ -339,12 +355,12 @@ function Compare({ columns }: { columns: CompareColumn[] }) {
 /** The AI's cited summary: every [n] links to a project the page found; the label says who wrote it. */
 function AiSummary({ summary, label, total }: { summary: { state: string; data?: Summary; error?: string }; label: string; total: number }) {
   return (
-    <div className="mt-5 rounded-xl border border-brand-500/30 bg-brand-500/[0.06] p-4">
-      <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-brand-200">
+    <div className="mt-5 border-l-2 border-brand-500 pl-4">
+      <p className="flex items-center gap-2 text-xs text-brand-200">
         <Sparkles size={14} /> AI summary · {label}
       </p>
       {summary.state === 'loading' && <p className="mt-2 animate-pulse text-sm text-ink-400">Summarising the projects found…</p>}
-      {summary.state === 'error' && <p className="mt-2 text-sm text-amber-200">No summary: {summary.error}</p>}
+      {summary.state === 'error' && <p className="mt-2 text-sm text-brand-200">No summary: {summary.error}</p>}
       {summary.state === 'done' && summary.data && (
         <>
           <p className="mt-2 leading-relaxed text-ink-100">

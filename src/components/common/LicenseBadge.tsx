@@ -1,16 +1,13 @@
 import { isOpenSource } from '../../lib/tools';
+import { OPEN_SOURCE, PROPRIETARY } from '../../lib/colors';
 
-/** Small mark for a tool's licence: ember for open source, slate for proprietary. */
+/** Small mark for a tool's licence: a dot in the licence colour (orange for open source, rose for proprietary) and its name. */
 export default function LicenseBadge({ tool }: { tool: string }) {
   const open = isOpenSource(tool);
   return (
-    <span
-      className={`shrink-0 rounded-full border px-1.5 py-px font-mono text-[10px] uppercase tracking-wide ${
-        open ? 'border-brand-500/40 text-brand-300' : 'border-ink-700 text-ink-400'
-      }`}
-      title={open ? 'Open-source software' : 'Proprietary (commercial licence)'}
-    >
-      {open ? 'Open' : 'Proprietary'}
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-ink-200" title={open ? 'Open-source software' : 'Proprietary (commercial licence)'}>
+      <span className="h-2 w-2 rounded-full" style={{ background: open ? OPEN_SOURCE : PROPRIETARY }} aria-hidden="true" />
+      {open ? 'Open source' : 'Proprietary'}
     </span>
   );
 }

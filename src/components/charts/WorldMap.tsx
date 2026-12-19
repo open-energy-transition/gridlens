@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ComposableMap, Geographies, Geography, ZoomableGroup, Sphere, Graticule } from 'react-simple-maps';
-import { mapColorFor, MAP_HOVER } from '../../lib/colors';
+import { mapColorFor, MAP_BORDER, MAP_GRATICULE, MAP_HOVER, MAP_SPHERE } from '../../lib/colors';
 import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 
 // Natural Earth via world-atlas (ISC licence), served from this site.
@@ -70,9 +70,9 @@ export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'pr
   }
 
   return (
-    <div ref={wrapperRef} className="relative overflow-hidden rounded-xl border border-ink-800/80 bg-[radial-gradient(ellipse_at_center,#121633_0%,#080a13_70%)]">
+    <div ref={wrapperRef} className="dot-grid relative overflow-hidden border-y border-ink-800">
       {/* Zoom controls */}
-      <div data-noexport className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-lg border border-ink-700 bg-ink-900/90 shadow-lg backdrop-blur-sm">
+      <div data-noexport className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-full border border-ink-700 bg-ink-950/90">
         <button
           type="button"
           aria-label="Zoom in"
@@ -101,7 +101,7 @@ export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'pr
         </button>
       </div>
 
-      <p data-noexport className="pointer-events-none absolute left-3 top-3 z-10 rounded-md bg-ink-900/80 px-2 py-1 text-[10px] uppercase tracking-wide text-ink-500 backdrop-blur-sm">
+      <p data-noexport className="pointer-events-none absolute left-3 top-3 z-10 bg-ink-950/80 px-2 py-1 text-[11px] text-ink-400">
         Pinch or scroll to zoom
       </p>
 
@@ -138,8 +138,8 @@ export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'pr
               inside the transformed group, keeps the "raster" (graticule +
               sphere) and the vector country data moving together as one
               consistent coordinate space at every zoom/pan state. */}
-          <Sphere id="sphere-outline" fill="transparent" stroke="#2f3245" strokeWidth={0.6 / position.zoom} />
-          <Graticule stroke="#151829" strokeWidth={0.4 / position.zoom} />
+          <Sphere id="sphere-outline" fill="transparent" stroke={MAP_SPHERE} strokeWidth={0.6 / position.zoom} />
+          <Graticule stroke={MAP_GRATICULE} strokeWidth={0.4 / position.zoom} />
           <Geographies geography={GEO_URL}>
             {({ geographies }) =>
               geographies.map((geo) => {
@@ -165,7 +165,7 @@ export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'pr
                     }}
                     onClick={() => value > 0 && onSelect?.(name)}
                     fill={isHovered ? MAP_HOVER : mapColorFor(value, maxValue)}
-                    stroke={selected?.includes(name) ? '#f4efe6' : '#080a13'}
+                    stroke={selected?.includes(name) ? MAP_HOVER : MAP_BORDER}
                     strokeWidth={(selected?.includes(name) ? 1.6 : 0.5) / position.zoom}
                     style={{ outline: 'none', cursor: 'pointer' }}
                   />
@@ -178,7 +178,7 @@ export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'pr
 
       {tooltip && (
         <div
-          className={`pointer-events-none absolute z-20 w-max max-w-64 -translate-x-1/2 rounded-xl ${tooltip.y < 200 ? 'translate-y-4' : '-translate-y-[calc(100%+12px)]'} border border-ink-700 bg-ink-950/95 px-3 py-2 text-xs shadow-2xl backdrop-blur`}
+          className={`pointer-events-none absolute z-20 w-max max-w-64 -translate-x-1/2 ${tooltip.y < 200 ? 'translate-y-4' : '-translate-y-[calc(100%+12px)]'} border border-ink-700 bg-ink-950/95 px-3 py-2 text-xs shadow-2xl`}
           style={{ left: tooltip.x, top: tooltip.y }}
         >
           <p className="font-semibold text-ink-50">{tooltip.name}</p>

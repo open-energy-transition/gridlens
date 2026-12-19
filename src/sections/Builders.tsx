@@ -11,6 +11,10 @@ import ChartCard from '../components/chart/ChartCard';
 import EmptyState from '../components/common/EmptyState';
 import ToolLogo from '../components/common/ToolLogo';
 import { useUrlState } from '../lib/urlState';
+import { OPEN_SOURCE } from '../lib/colors';
+import { amountRows } from '../lib/dots';
+import { useFillIn, useWidth } from '../lib/dotHooks';
+import DotBar, { DotUnit } from '../components/charts/DotBar';
 
 const OPEN_TOOLS = TOOLS.filter((t) => t.license === 'open_source' && CONTRIBUTORS.tools[t.name]).map((t) => t.name);
 const SHOWN = 12;
@@ -42,17 +46,25 @@ export function ContributorBars({ orgs, showTools, limit = SHOWN, metric = 'prs'
   const [allParam, setAllParam] = useUrlState(`${id}_all`, '');
   const all = allParam === '1';
   const setAll = (v: boolean | ((x: boolean) => boolean)) => setAllParam((typeof v === 'function' ? v(all) : v) ? '1' : '');
+  const [track, width] = useWidth<HTMLDivElement>();
+  const [list, fillIn] = useFillIn<HTMLOListElement>();
   if (orgs.length === 0) return <EmptyState title="No contributions from named organizations in this period" message="Widen the time window." />;
   const shown = all ? orgs : orgs.slice(0, limit);
   const max = Math.max(1, ...orgs.map((o) => o.count));
+  // One dot stands for a round number of contributions, chosen so the longest row fits.
+  const layout = width ? amountRows(max, width) : null;
   return (
     <>
-      <ol className="group/list space-y-3 sm:space-y-1">
+      <p className="mb-1 flex flex-wrap items-baseline gap-x-4 gap-y-0.5 px-2 text-xs text-ink-500">
+        <span className="pl-8" aria-hidden="true">Organization</span>
+        {layout && <DotUnit unit={layout.unit} one={unit.replace(/s$/, '')} many={unit} color={OPEN_SOURCE} className="ml-auto sm:ml-0" />}
+      </p>
+      <ol ref={list} className={`group/list space-y-3 sm:space-y-1 ${fillIn}`}>
         {shown.map((o, i) => (
-          <li key={o.name}
+          <li key={o.name} title={`${o.name}: ${o.count.toLocaleString('en')} ${unit}, ${o.people} ${o.people === 1 ? 'person' : 'people'}`}
             className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 rounded-lg px-2 py-1 transition-[opacity,background-color] hover:bg-ink-800/50 group-hover/list:opacity-50 hover:!opacity-100 sm:grid-cols-[minmax(12rem,20rem)_1fr_auto]">
             <span className="flex min-w-0 items-center gap-3 text-sm">
-              <span className="tabular w-5 shrink-0 text-xs text-ink-600">{i + 1}</span>
+              <span className="tabular w-5 shrink-0 text-xs text-ink-500">{i + 1}</span>
               <span className="min-w-0">
                 {o.url ? (
                   <a href={o.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-ink-100 underline decoration-ink-700 underline-offset-4 hover:text-ink-50 hover:decoration-brand-500">
@@ -69,8 +81,8 @@ export function ContributorBars({ orgs, showTools, limit = SHOWN, metric = 'prs'
             <span className="tabular whitespace-nowrap text-right text-xs text-ink-400 sm:order-last sm:w-44 self-start sm:self-center">
               <span className="text-sm text-ink-100">{o.count.toLocaleString('en')}</span> {unit}<span className="hidden sm:inline"> · {o.people} {o.people === 1 ? 'person' : 'people'}</span>
             </span>
-            <div className="col-span-2 h-1.5 rounded-sm bg-ink-800/60 sm:col-span-1 sm:h-[18px]" aria-hidden="true">
-              <div className="h-full rounded-sm bg-gradient-to-r from-brand-600 to-brand-400 transition-[width] duration-500" style={{ width: `${Math.max(1.5, (100 * o.count) / max)}%` }} />
+            <div ref={i === 0 ? track : undefined} className="col-span-2 min-w-0 sm:col-span-1" style={{ minHeight: layout ? layout.lines * layout.pitch : 21 }}>
+              {layout && <DotBar layout={layout} index={i} label={`${o.name}: ${o.count.toLocaleString('en')} ${unit}`} parts={[{ count: o.count, color: OPEN_SOURCE }]} />}
             </div>
           </li>
         ))}
@@ -108,6 +120,14 @@ export function MetricSwitch({ value, onChange }: { value: Metric; onChange: (m:
   return <Segmented label="Count" value={value} onChange={(v) => onChange(v as Metric)} options={AVAILABLE_METRICS.map((m) => ({ id: m.id, label: m.label }))} />;
 }
 
+const PROJECT_FILTERS = ['country', 'sector', 'orgType', 'decision', 'impact', 'evidenceStrength', 'sourceGroup', 'search'] as const;
+
+/** Every card offers the same filters; the ones about projects say nothing about who writes the code. */
+export function ContributionFilterNote({ filters }: { filters: Record<(typeof PROJECT_FILTERS)[number], string> }) {
+  if (!PROJECT_FILTERS.some((k) => filters[k].trim() !== DEFAULT_FILTERS[k])) return null;
+  return <p className="mb-4 text-xs text-ink-500">Code contributions are not tied to projects: the country, sector, organization, decision, impact, evidence and search filters don’t change this ranking.</p>;
+}
+
 /**
  * Who builds the open-source tools: organizations ranked by their people's merged pull requests, commits, reviews
  * or issues in each tool's GitHub organizations over the period of the shared study-year slider. The tool, tool-category and
@@ -132,15 +152,12 @@ export default function Builders() {
       title="Who builds the open-source tools"
       description={<>Contributors by the company on their GitHub profile;{' '}
         <Link href="/about#contributions" className="text-ink-300 underline decoration-ink-700 underline-offset-2 hover:text-ink-50">how to be counted</Link>.</>}
-      fields={['period', 'toolName', 'toolCategory', 'license']}
       years
       undatedNote={false}
       choices={CHOICES}
       actions={<MetricSwitch value={metric} onChange={setMetric} />}
     >
-      {(['country', 'sector', 'orgType', 'decision', 'impact'] as const).some((k) => filters[k] !== DEFAULT_FILTERS[k]) && (
-        <p className="mb-4 text-xs text-ink-500">Code contributions are not tied to a country, sector, type of organization, grid decision or impact, so those filters don’t change this ranking.</p>
-      )}
+      <ContributionFilterNote filters={filters} />
       {tools.length === 0 ? (
         <EmptyState title="No open-source tool matches these filters"
           message={single(filters.toolName) && !isOpenSource(single(filters.toolName)!) ? `${single(filters.toolName)} is proprietary: its code and contributors are not public.` : 'Change the tool or category filter.'} />

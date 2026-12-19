@@ -96,6 +96,18 @@ export function openShare(records: CatalogueRecord[], from: number, to: number):
   return dated.length ? dated.filter((r) => isOpenSource(r.tool_name)).length / dated.length : null;
 }
 
+/**
+ * Open-source projects dated `year`, and how many times as many that is as `span` years earlier:
+ * `times` only when it is an increase that shows at one decimal (1.1× and up), otherwise null.
+ */
+export function openGrowth(records: CatalogueRecord[], year: number, span = 5): { count: number; times: number | null } {
+  const inYear = (y: number) => records.filter((r) => r.year === y && isOpenSource(r.tool_name)).length;
+  const count = inYear(year);
+  const before = inYear(year - span);
+  const times = before > 0 ? Math.round((10 * count) / before) / 10 : 0;
+  return { count, times: times >= 1.1 ? times : null };
+}
+
 export interface OrgEntry {
   name: string;
   group: string;

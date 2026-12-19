@@ -24,11 +24,11 @@ export function ProviderList({ list, id = 'providers' }: { list: OrgEntry[]; id?
   if (list.length === 0) return <EmptyState title="No consultancies documented for this selection yet" />;
   return (
     <>
-      <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-ink-800/80 bg-ink-800/80 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map((p) => {
           const href = p.website || p.latestSource;
           return (
-            <li key={p.name} className="flex flex-col gap-2 bg-ink-950/90 p-4">
+            <li key={p.name} className="flex flex-col gap-2 border-t border-ink-800 py-4">
               <div className="flex items-start justify-between gap-3">
                 <p className="font-medium text-ink-50">{p.name}</p>
                 <span className="tabular shrink-0 text-xs text-ink-500">{p.projects} project{p.projects === 1 ? '' : 's'}</span>

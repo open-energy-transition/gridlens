@@ -1,3 +1,4 @@
+import BrushDots from '../components/common/BrushDots';
 import { ArrowUpRight, Mail } from 'lucide-react';
 import { SUGGEST_URL } from '../components/layout/Shell';
 import AboutTabs from './AboutTabs';
@@ -15,10 +16,11 @@ export default function Contact() {
     <div>
       <AboutTabs current="/about/contact" />
       <h1 className="font-display mt-10 text-5xl text-ink-50">Contact</h1>
+      <BrushDots wide className="mt-4" />
       <p className="mt-4 max-w-2xl text-lg text-ink-300">GridLens gets better with every correction and every project you point us to.</p>
-      <div className="mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-ink-800/80 bg-ink-800/80 md:grid-cols-3">
+      <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
         {WAYS.map((w) => (
-          <a key={w.title} href={w.href} target={w.href.startsWith('mailto') ? undefined : '_blank'} rel="noreferrer" className="group flex flex-col gap-3 bg-ink-950/85 p-6 transition-colors hover:bg-ink-900">
+          <a key={w.title} href={w.href} target={w.href.startsWith('mailto') ? undefined : '_blank'} rel="noreferrer" className="card group flex flex-col gap-3 transition-colors hover:border-ink-500">
             <p className="font-display text-2xl text-ink-50">{w.title}</p>
             <p className="text-sm leading-relaxed text-ink-400">{w.text}</p>
             <span className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm text-brand-300 group-hover:text-brand-200">

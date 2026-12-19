@@ -120,13 +120,13 @@ export default function Geographic() {
           Plus {multiCountryCount} multi-country and {globalCount} global projects{unplaced > 0 && <>, and {unplaced} whose sources name no country</>}.
         </p>
       )}
-      <h3 className="mb-3 mt-6 text-xs uppercase tracking-[0.14em] text-ink-500">Top countries</h3>
+      <h3 className="font-display mb-2 mt-8 text-xl text-ink-50">Top countries</h3>
       <ol className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((row, i) => (
           <li key={row.name} className="border-b border-ink-800/70">
             <button type="button" onClick={() => pick(row.name)} title={`Filter every chart to ${row.name}`}
               className={`-mx-2 flex w-[calc(100%+1rem)] items-baseline justify-between gap-3 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-ink-800/50 ${valuesOf(filters.country).includes(row.name) ? 'text-ink-50' : ''}`}>
-              <span className="flex min-w-0 gap-3"><span className="tabular w-5 shrink-0 text-xs text-ink-600">{i + 1}</span><span className="truncate text-ink-200">{row.name}</span></span>
+              <span className="flex min-w-0 gap-3"><span className="tabular w-5 shrink-0 text-xs text-ink-500">{i + 1}</span><span className="truncate text-ink-200">{row.name}</span></span>
               <span className="tabular text-ink-300">{row.count}</span>
             </button>
           </li>

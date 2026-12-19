@@ -1,3 +1,4 @@
+import BrushDots from '../components/common/BrushDots';
 import type { CatalogueRecord } from '../types';
 import { TOOLS } from '../lib/tools';
 import { IMPACT_INFO, IMPACT_ORDER } from '../lib/impact';
@@ -18,9 +19,9 @@ const CONTENTS = [
 
 function Block({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-20 border-t border-ink-800/80 pt-8">
+    <section id={id} className="scroll-mt-20">
       <h2 className="font-display text-3xl text-ink-50">{title}</h2>
-      <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-ink-300 [&_strong]:font-medium [&_strong]:text-ink-100">{children}</div>
+      <div className="mt-5 space-y-4 text-[15px] leading-relaxed text-ink-300 [&_strong]:font-medium [&_strong]:text-ink-100">{children}</div>
     </section>
   );
 }
@@ -33,6 +34,7 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
     <div>
       <AboutTabs current="/about" />
       <h1 className="font-display mt-10 max-w-3xl text-5xl leading-tight text-ink-50">How GridLens knows who uses which tool</h1>
+      <BrushDots wide className="mt-5" />
       <p className="mt-5 max-w-2xl text-lg text-ink-300">
         Every entry rests on a public source with a verbatim quote. This page explains where the evidence comes from,
         how it is checked, and what the numbers do and do not say.
@@ -41,8 +43,8 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
       <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[14rem_1fr]">
         <nav aria-label="Contents" className="lg:sticky lg:top-24 lg:self-start">
           <ol className="space-y-2 text-sm">
-            {CONTENTS.map(([id, label], i) => (
-              <li key={id}><a href={`#${id}`} className="flex gap-3 text-ink-400 hover:text-ink-100"><span className="font-mono text-xs text-ink-600">{String(i + 1).padStart(2, '0')}</span>{label}</a></li>
+            {CONTENTS.map(([id, label]) => (
+              <li key={id}><a href={`#${id}`} className="flex items-baseline gap-3 text-ink-400 hover:text-ink-100"><span className="h-1 w-1 shrink-0 -translate-y-[3px] rounded-full bg-ink-500" aria-hidden="true" />{label}</a></li>
             ))}
           </ol>
         </nav>

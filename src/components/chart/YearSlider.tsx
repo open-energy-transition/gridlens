@@ -3,11 +3,18 @@ import type { CatalogueRecord } from '../../types';
 import { useChart } from '../../lib/chartFilters';
 import { applyFilters, PERIODS } from '../../lib/filters';
 import StepSlider from './StepSlider';
+import { THIS_YEAR, TIMELINE_STARTS, useTimelineFrom } from '../../lib/timeline';
 
 const STEPS = [...PERIODS, 'All'];
 
 function label(p: string) {
   return p === 'All' ? 'All years' : p === '1' ? '1 year' : `${p} years`;
+}
+
+/** First year of a timeline: where a chart over the years takes the place of the study-year slider. */
+export function FromSlider() {
+  const [from, setFrom] = useTimelineFrom();
+  return <StepSlider steps={TIMELINE_STARTS} value={from} onChange={setFrom} prefix="From" label={(v) => `${v}–${THIS_YEAR}`} />;
 }
 
 /** Study years shown, shared by every chart: the last 1 to 20 years, or all. */
