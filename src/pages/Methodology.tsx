@@ -77,7 +77,7 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
             </p>
             <p><strong>Counted:</strong> an organization that</p>
             <List>
-              <li>ran the tool, or licensed it for its own work;</li>
+              <li>ran the tool, or bought, renewed or maintained its own licence (an award or purchase notice);</li>
               <li>commissioned a study made with it;</li>
               <li>is the tool’s vendor or developer and ran it for a study.</li>
             </List>
@@ -88,7 +88,7 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
               <li>training and course participants;</li>
               <li>bachelor and master theses and other student projects (PhD theses count);</li>
               <li>tools only cited, plans to use a tool, resellers;</li>
-              <li>tenders, job ads, CVs and LinkedIn or ORCID profiles, client lists, event listings;</li>
+              <li>open or planned tenders, tenders seeking consultants and tender questions; job ads, CVs and LinkedIn or ORCID profiles, client lists, event listings;</li>
               <li>intervenor consultants modelling another organization’s system.</li>
             </List>
             <p>Organizations only, not individuals.</p>
