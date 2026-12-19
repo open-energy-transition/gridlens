@@ -42,8 +42,8 @@ export default function Legal() {
           <p>
             GridLens reports that public sources document an organization’s use of a tool. It does not rate, rank or recommend
             tools or vendors, and it makes no statement about any tool’s quality, price, market share or suitability. Counts
-            reflect what has been found in public sources and are incomplete by nature. The information is provided as is,
-            without warranty, and is not professional advice. Every entry links to its source.
+            reflect what has been found in public sources and are incomplete. The information is provided as is,
+            without warranty, and is not professional advice. Every project links to its sources.
           </p>
         </Block>
         <Block title="Trademarks">
@@ -55,9 +55,9 @@ export default function Legal() {
         </Block>
         <Block title="Corrections and removal">
           <p>
-            If an entry is wrong, or you represent an organization or vendor and want a correction or a logo removed, please{' '}
-            <Link className={a} href="/about/contact">contact us</Link>. Requests are handled promptly, and changes to the data are
-            listed in the <Link className={a} href="/about/changelog">changelog</Link>.
+            If a project is wrong, or you represent an organization or vendor and want a correction or a logo removed,{' '}
+            <Link className={a} href="/about/contact">contact us</Link>. Changes to the data are listed in the{' '}
+            <Link className={a} href="/about/changelog">changelog</Link>.
           </p>
         </Block>
         <Block title="Licence">
