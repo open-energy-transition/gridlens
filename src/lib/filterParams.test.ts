@@ -15,7 +15,7 @@ describe('filter query string', () => {
     expect(searchToFilters(s)).toEqual(f);
   });
 
-  it('defaults to the last five years; all years are written out', () => {
+  it('defaults to the last two years; all years are written out', () => {
     expect(searchToFilters('').period).toBe('2');
     expect(filtersToSearch({ ...DEFAULT_FILTERS, period: 'All', undated: 'include' })).toBe('?years=All&undated=include');
   });

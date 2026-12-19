@@ -70,16 +70,19 @@ Vercel, Netlify, or any static host — it's a zero-backend static app).
 
 ## What's inside the app
 
-- **Overview** — most adopted tools, which tool for which grid decision,
-  projects per year, a world map, notable grid decisions and who builds
-  the open-source tools, plus the latest dataset changes.
+- **Overview** — adoption (open source vs proprietary per year, projects
+  per year by tool, most adopted tools), where (world map), tools by
+  purpose, grid decisions and who builds the open-source tools, plus the
+  latest dataset changes.
 - **Tool pages** (`/tools/<tool>`) — where a tool is used, for what, by
-  whom, its real grid decisions, its code contributors and service
-  providers.
+  whom, its real grid decisions, quotes from the sources, its code
+  contributors and service providers.
 - **Organizations** — every organization with its type, tools, countries
   and latest project; searchable and sortable.
-- **Projects & data** — the full table with configurable columns; its
-  download button exports the filtered projects as CSV.
+- **Projects & data** — the full table with configurable columns and a
+  Report error link per project; its download button exports the
+  filtered projects as CSV. Chart dots open one project here (`?focus=`).
+- **Ask** — questions answered from the data in the browser.
 - **About** — methodology and sources, plus Changelog, Contact and Legal.
 
 Filters (country, years, tool, sector, grid decision, impact…) are shared
@@ -103,6 +106,7 @@ data/
   schema.json                     machine-checkable field contract (required fields, enums)
   catalogue_merged.csv            generated, do not hand-edit
   DATA_SCHEMA.md                  field reference + evidence standards
+  LICENSE                         CC BY 4.0 (dataset)
   contributor_orgs.json           GitHub company names mapped to organizations (code contributions)
 
 research/
@@ -117,19 +121,24 @@ scripts/
   merge_batches.py                 merges parallel research batches into catalogue.jsonl
   export_known_institutions.py     exports research/known_institutions.csv
   fetch_contributors.py            refreshes src/data/contributors.json (code contributions per organization, from GitHub)
+  check_evidence.py                re-checks quotes, dead links and dates against the sources
+  audit_dataset.py                 audits the published data for recurring errors (run in CI)
 
 src/                              React + TypeScript app (Vite + Tailwind v4)
   data/catalogue.json              generated, what the app actually imports
   data/changelog.json              dataset-change feed shown in the app
   data/tools.json                  the tracked tools (vendor, licence, categories, last search)
   types.ts, App.tsx, lib/, components/, sections/, pages/
+
+public/                           copied into dist/ as is: fonts, logos (one per tool), world map, llms.txt, CNAME
 ```
 
 ## Tech stack
 
-React 19 + TypeScript + Vite + Tailwind v4 + Recharts + `react-simple-maps`
+React 19 + TypeScript + Vite + Tailwind v4 + `react-simple-maps`
 (world map from Natural Earth via `world-atlas`, served from `public/geo/`)
-+ `lucide-react` + `html-to-image` (chart PNG export, loaded on click).
++ `lucide-react` + `html-to-image` (chart PNG export, loaded on click). Charts
+are hand-written SVG and HTML (dot charts, lines, bars); fonts are self-hosted.
 No state-management library; a small router in `src/lib/router.tsx` gives
 every page a real path, and the build writes one `index.html` per page so
 GitHub Pages serves each with status 200.

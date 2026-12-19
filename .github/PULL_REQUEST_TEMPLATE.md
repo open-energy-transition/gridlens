@@ -17,6 +17,6 @@
 
 ## App changes only
 
-- [ ] `npm run build` passes with 0 TypeScript errors
+- [ ] `npm run build`, `npm run test` and `npm run lint` pass
 - [ ] Screenshot attached if this is a visible UI change
 - [ ] No new backend/server dependency or paid API introduced

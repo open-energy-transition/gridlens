@@ -18,12 +18,8 @@ data/schema.json
 
 ## Why one file, and why JSONL (not CSV)
 
-This used to be two CSVs with different schemas (a PLEXOS-specific one and
-a generic one), translated into the app's format by `sync_dataset.py`. That
-split added a translation layer for no real benefit — adding a new
-organization never genuinely needs two different formats, it just needs one
-consistent record. It's now a single file in the app's near-final shape, so
-there's no origin-specific translation logic left.
+One consistent record per finding, in the app's near-final shape, so there is
+no origin-specific translation logic.
 
 JSONL instead of CSV specifically because an LLM agent is the primary
 contributor here, and CSV is fragile for exactly the kind of text this
@@ -75,7 +71,7 @@ explanation of *why*.
 | `tool_explicitly_named` | no | `true`/`false` — whether the source explicitly names this tool (vs. a generic "energy system model"). |
 | `role` | yes | One of: `direct_user`, `commissioner`, `consultant_modeler`, `research_user`, `subject_of_study`, `qa_reviewer`. See role definitions below. |
 | `use_case` | yes | What the tool is actually used for, as specifically as the evidence allows. This is what Grid Decisions classification reads — a generic one-liner gets you a generic (and honestly-labeled "inferred") decision type; a specific sentence with real detail gets classified from the text itself ("documented"). |
-| `summary` | no | One sentence on what the organization did with the tool and which decision it informed, from the evidence only, e.g. "Used PLEXOS to model the 2024 Integrated System Plan." Shown on the Grid Decisions page. |
+| `summary` | no | One sentence on what the organization did with the tool and which decision it informed, from the evidence only, e.g. "Used PLEXOS to model the 2024 Integrated System Plan." Shown in the Grid decisions section and when a project is opened. |
 | `decision_type` | no | One of the enum values in `data/schema.json` **Set it with `decision_basis` when you review a row** (see the Derived field section below); left blank, `scripts/sync_dataset.py` applies keyword rules. |
 | `decision_basis` | no | `documented` or `inferred`; required when `decision_type` is set (see below). |
 | `evidence_strength` | yes | `HIGH`, `MEDIUM`, or `LOW` — set this directly based on the evidence standards below (first-person document = HIGH, vendor case-study/third-party mention = MEDIUM, weak/indirect = LOW). |
@@ -86,9 +82,9 @@ explanation of *why*.
 | `archive_url` | no | archive.org copy of `source_url` when that link no longer works; the site links to it instead. |
 | `exact_snippet_or_quote` | no (but strongly preferred) | A direct quote supporting the claim — see evidence standards below. |
 | `why_it_supports_the_claim` | yes | One sentence connecting the quote/source to the claim being made. |
-| `status` | yes | `confirmed` (syncs into the app), `candidate` (not yet verified, excluded), `rejected` (evidence didn't hold up, excluded — kept in the file, not deleted, so a future wave doesn't repeat the same dead-end search), `gap_confirmed` (actively searched, genuinely no evidence found). |
+| `status` | yes | `confirmed` (syncs into the app), `candidate` (not yet verified, or unpublished on review with the reason in `notes`; excluded), `rejected` (evidence didn't hold up, excluded — kept in the file, not deleted, so a future wave doesn't repeat the same dead-end search), `gap_confirmed` (actively searched, genuinely no evidence found). |
 | `historical_or_current` | yes | `current` or `historical` — is the use still active, or a past engagement? |
-| `batch_id` | no | Free-text provenance tag for which research pass/session found this row, e.g. `weekly_llm_scan_2027w03`. Shown to end users as the record's dataset origin in the Records table. |
+| `batch_id` | no | Free-text provenance tag for which research pass/session found this row, e.g. `weekly_llm_scan_2027w03`. Shown as the "Dataset origin" column of the Projects table. |
 | `notes` | no | Free text: caveats, the evidence reasoning, cross-references to other `id`s, anything a reviewer should know. PLEXOS-catalogue-origin rows carry a lot of research narrative here — keep that convention, it's valuable audit trail. |
 | `project_id` | no | Groups multiple rows into one project/study. Rows with the same `project_id` and the same `tool_name` are ONE project. If omitted, the row's `id` is used as the project id. |
 | `project_title` | no | A human-readable title for the project/study. Falls back to `source_title` of the lead row. |
@@ -106,7 +102,17 @@ explanation of *why*.
 - `subject_of_study` — the organization's grid/system was modeled in someone else's study; it did not commission or run anything itself. Use sparingly — only when there's no plausible commissioner/direct-user role for the same organization.
 - `qa_reviewer` — reviewed/validated someone else's tool-based study.
 
-For a rejected lead, use `status=rejected` rather than a `role` value — keep the row (don't delete it) with the evidence-review reasoning in `notes`.
+For a rejected lead, change `status` rather than the `role` — keep the row (don't delete it) with the evidence-review reasoning in `notes`.
+
+### What counts as use
+
+Counted: an organization that ran the tool or licensed it for its own work, commissioned a study made with it,
+or is the tool's vendor or developer and ran it for a study. Not counted (leave the row out, or keep it as
+`candidate` with the reason in `notes`): funders and data providers only; organizations only studied
+(`subject_of_study`, shown but not counted); training and course participants; bachelor and master theses and
+other student projects (PhD theses count); tools only cited, plans to use a tool, resellers; tenders, job ads, CVs
+and LinkedIn or ORCID profiles, client lists, event listings; intervenor consultants modelling another
+organization's system. Organizations only, not individuals.
 
 ## Derived field: `decision_type` / `decision_basis`
 
@@ -150,7 +156,7 @@ both fields. A row without `decision_type` gets one from keyword rules on a spec
 2. **A direct quote is worth more than a paraphrase.** Prefer filling
    `exact_snippet_or_quote` over summarizing in `why_it_supports_the_claim`
    alone.
-3. **A rejected lead stays in the file as `status=rejected`**, not deleted —
+3. **A rejected lead stays in the file** (`status=candidate` with the reason in `notes`, or `rejected`), not deleted —
    this prevents a future wave from re-investigating the same dead end from
    scratch. See `research/RESEARCH_PLAYBOOK.md`'s "stale negatives" section
    for when it's still worth re-checking a rejection.
