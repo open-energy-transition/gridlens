@@ -106,11 +106,13 @@ For a rejected lead, change `status` rather than the `role` — keep the row (do
 
 ### What counts as use
 
-Counted: an organization that ran the tool or licensed it for its own work, commissioned a study made with it,
+Counted: an organization that ran the tool or bought, renewed or maintained its own licence (an award or purchase
+notice), commissioned a study made with it,
 or is the tool's vendor or developer and ran it for a study. Not counted (leave the row out, or keep it as
 `candidate` with the reason in `notes`): funders and data providers only; organizations only studied
 (`subject_of_study`, shown but not counted); training and course participants; bachelor and master theses and
-other student projects (PhD theses count); tools only cited, plans to use a tool, resellers; tenders, job ads, CVs
+other student projects (PhD theses count); tools only cited, plans to use a tool, resellers; open or planned
+tenders, tenders seeking consultants and tender questions; job ads, CVs
 and LinkedIn or ORCID profiles, client lists, event listings; intervenor consultants modelling another
 organization's system. Organizations only, not individuals.
 
