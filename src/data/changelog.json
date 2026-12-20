@@ -1,5 +1,11 @@
 [
   {
+    "date": "20 Dec 2026",
+    "tag": "added",
+    "title": "Germany: organizations checked one by one",
+    "description": "A first organization-first pass for Germany checked grid operators, ministries, research institutes and consultancies one by one. Joint documents of the four German TSOs (grid development plans, system stability reports) are credited to all four, grid operators' connection rules that require PowerFactory, PSCAD or PSS/E models count as their own use, and firms' own service pages count as a capability. Each row has a quote found on the source page. 4,340 to 4,477 projects."
+  },
+  {
     "date": "18 Dec 2026",
     "tag": "removed",
     "title": "Final source review: corrections, better quotes and 92 rows removed",
