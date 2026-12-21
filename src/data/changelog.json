@@ -2,6 +2,12 @@
   {
     "date": "20 Dec 2026",
     "tag": "added",
+    "title": "Netherlands: organizations checked one by one",
+    "description": "An organization-first pass for the Netherlands checked TenneT, the distribution grid operators, ministries, universities, TNO and consultancies one by one, in two independent search passes followed by a blind source review. The grid connection rules that Dutch grid operators hand to new power plants, which require PowerFactory, PSS/E and PSCAD models, count as the operators' own use; staff co-authors of papers are credited when their affiliation is printed on the paper. Each row has a quote found on the source page. 4,477 to 4,568 projects."
+  },
+  {
+    "date": "20 Dec 2026",
+    "tag": "added",
     "title": "Germany: organizations checked one by one",
     "description": "A first organization-first pass for Germany checked grid operators, ministries, research institutes and consultancies one by one. Joint documents of the four German TSOs (grid development plans, system stability reports) are credited to all four, grid operators' connection rules that require PowerFactory, PSCAD or PSS/E models count as their own use, and firms' own service pages count as a capability. Each row has a quote found on the source page. 4,340 to 4,477 projects."
   },
