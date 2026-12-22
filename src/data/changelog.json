@@ -1,5 +1,11 @@
 [
   {
+    "date": "22 Dec 2026",
+    "tag": "added",
+    "title": "Germany and United States: organizations checked one by one",
+    "description": "Organization-first passes for Germany (274 organizations) and the United States (396) checked grid operators, utilities, regulators, government offices, national laboratories, universities and consultancies one by one for all tracked tools, in two independent search passes plus a second look, followed by a blind source review. Connection rules that require tool models count as the operator's own use; a subsidiary is listed under the name its own documents use. Each row has a quote found on the source page. 4,568 to 6,016 projects."
+  },
+  {
     "date": "20 Dec 2026",
     "tag": "added",
     "title": "Netherlands: organizations checked one by one",
