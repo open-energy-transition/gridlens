@@ -2,6 +2,12 @@
   {
     "date": "23 Dec 2026",
     "tag": "added",
+    "title": "India: organizations checked one by one",
+    "description": "An organization-first pass for India (228 organizations: grid operators, utilities, regulators, government bodies, research institutes, universities and consultancies) checked each organization for all tracked tools, followed by a blind source review. Each row has a quote found on the source page; branches and subsidiaries are listed under the name their documents use. 6,627 to 6,843 projects."
+  },
+  {
+    "date": "23 Dec 2026",
+    "tag": "added",
     "title": "China: organizations checked one by one",
     "description": "An organization-first pass for China (296 organizations: grid operators, utilities, regulators, government bodies, research institutes, universities and consultancies) checked each organization for all tracked tools, followed by a blind source review. Each row has a quote found on the source page; branches and subsidiaries are listed under the name their documents use. 6,016 to 6,627 projects."
   },
