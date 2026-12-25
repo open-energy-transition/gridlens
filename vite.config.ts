@@ -13,6 +13,7 @@ const PAGE_NAMES: Record<string, string> = {
   '/projects': 'Projects & data · GridLens',
   '/about': 'About & methodology · GridLens',
   '/about/changelog': 'Changelog · GridLens',
+  '/about/fund': 'Fund coverage · GridLens',
   '/about/contact': 'Contact · GridLens',
   '/about/legal': 'Legal & privacy · GridLens',
   ...Object.fromEntries(TOOLS.map((t) => [`/tools/${slug(t.name)}`, `${t.name} · GridLens`])),

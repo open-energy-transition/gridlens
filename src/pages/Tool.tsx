@@ -21,6 +21,8 @@ import WorldMap from '../components/charts/WorldMap';
 import YearBars from '../components/charts/YearBars';
 import ChartCard from '../components/chart/ChartCard';
 import LicenseBadge from '../components/common/LicenseBadge';
+import CoverageBadge from '../components/common/CoverageBadge';
+import { nextStep, toolCoverage } from '../lib/coverage';
 import ToolLogo from '../components/common/ToolLogo';
 import EmptyState from '../components/common/EmptyState';
 import { ProjectRow } from '../sections/GridDecisions';
@@ -222,6 +224,8 @@ function ToolProfile({ name }: { name: string }) {
   const color = open ? OPEN_SOURCE : PROPRIETARY;
   const { catalogue } = useChart('tool', TOOL_IGNORE);
   const all = useMemo(() => catalogue.filter((r) => r.tool_name === name), [catalogue, name]);
+  const coverage = useMemo(() => toolCoverage(name, catalogue), [catalogue, name]);
+  const next = useMemo(() => nextStep('tool', name, coverage, catalogue), [catalogue, coverage, name]);
   const gh = CONTRIBUTORS.tools[name];
   const categories = [...new Set(all.flatMap((r) => splitCategories(r.tool_category)))].filter((c) => c !== 'unspecified' && c !== 'other');
 
@@ -234,6 +238,7 @@ function ToolProfile({ name }: { name: string }) {
             <div className="flex flex-wrap items-center gap-3">
               <LicenseBadge tool={name} />
               {info.licenseName && <span className="text-xs text-ink-500">{info.licenseName}</span>}
+              <CoverageBadge what="tool" coverage={coverage} />
               <Link href="/about#sources" className="text-xs text-ink-400 hover:text-ink-200" title="When GridLens last searched the web and publications for projects using this tool.">
                 {info.last_searched ? <>Last searched <span className="text-ink-200">{formatDate(info.last_searched)}</span></> : 'No dedicated search yet'}
               </Link>
@@ -243,6 +248,16 @@ function ToolProfile({ name }: { name: string }) {
               {open ? 'Open-source' : 'Commercial'} tool by {info.vendor}
               {categories.length > 0 && <>, used for {categories.map(categoryLabel).join(', ').toLowerCase()}</>}.
             </p>
+            {next && (
+              <p className="mt-2 max-w-2xl text-xs text-ink-500">
+                Next level: {next}.{' '}
+                {/* A vendor's own tool is never funded or reviewed by the vendor; readers are invited to review it instead. */}
+                {open
+                  ? <Link href="/about/fund" className="whitespace-nowrap text-ink-300 underline decoration-ink-600 underline-offset-4 hover:text-ink-50">Fund coverage</Link>
+                  : <a href="https://github.com/open-energy-transition/gridlens/issues/new?template=verify_coverage.yml" target="_blank" rel="noreferrer" className="whitespace-nowrap text-ink-300 underline decoration-ink-600 underline-offset-4 hover:text-ink-50">Review this tool</a>}
+              </p>
+            )}
+            {coverage.funding.length > 0 && <p className="mt-1 text-xs text-ink-500">Coverage work funded by {coverage.funding.map((f) => `${f.funder} (${f.year})`).join(', ')}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             <a href={info.url} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ink-50 px-4 text-sm font-medium text-ink-950 hover:bg-white">

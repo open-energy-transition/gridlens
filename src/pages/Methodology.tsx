@@ -5,6 +5,8 @@ import { IMPACT_INFO, IMPACT_ORDER } from '../lib/impact';
 import { THIS_YEAR, TIMELINE_FROM } from '../lib/timeline';
 import { Link } from '../lib/router';
 import AboutTabs from './AboutTabs';
+import { checkedCountries, countByLevel, LEVEL_INFO, LEVELS, STALE_MONTHS, toolCoverages } from '../lib/coverage';
+import { LevelDot } from '../components/common/CoverageBadge';
 
 const REPO = 'https://github.com/open-energy-transition/gridlens';
 const a = 'text-brand-300 hover:text-brand-200';
@@ -14,6 +16,7 @@ const CONTENTS = [
   ['scope', 'What counts as use'],
   ['sources', 'How projects are found'],
   ['checks', 'How projects are checked'],
+  ['coverage', 'Coverage levels'],
   ['model', 'Projects and dates'],
   ['measures', 'Measures'],
   ['limits', 'Limits'],
@@ -38,6 +41,8 @@ function List({ children }: { children: React.ReactNode }) {
 export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[] }) {
   const countries = new Set(catalogue.flatMap((r) => r.countries)).size;
   const dated = catalogue.filter((r) => r.year).length;
+  const tools = toolCoverages(catalogue);
+  const checked = checkedCountries();
   return (
     <div>
       <AboutTabs current="/about" />
@@ -120,6 +125,40 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
             </List>
           </Block>
 
+          <Block id="coverage" title="Coverage levels">
+            <p>
+              How thoroughly each country and each tool has been searched. Charts filtered to one country or tool show its level.
+            </p>
+            <div className="divide-y divide-ink-800 border-y border-ink-800">
+              <div className="hidden grid-cols-[7rem_1fr_1fr] gap-4 py-2 text-xs text-ink-500 sm:grid"><span>Level</span><span>Country</span><span>Tool</span></div>
+              {LEVELS.map((l) => (
+                <div key={l} className="grid grid-cols-1 gap-1 py-3 text-sm sm:grid-cols-[7rem_1fr_1fr] sm:gap-4">
+                  <span className="inline-flex items-center gap-2 text-ink-100"><LevelDot level={l} size={10} />{LEVEL_INFO[l].label}</span>
+                  <p><span className="text-xs text-ink-500 sm:hidden">Country · </span>{LEVEL_INFO[l].country}</p>
+                  <p><span className="text-xs text-ink-500 sm:hidden">Tool · </span>{LEVEL_INFO[l].tool}</p>
+                </div>
+              ))}
+            </div>
+            <p>
+              A level drops one step when its last search is more than {STALE_MONTHS} months old. Reviewers, including Open Energy
+              Transition staff, are named with their affiliation and the date; a commercial vendor can send corrections but does not
+              review its own tool (<a className={a} href={`${REPO}/issues/new?template=verify_coverage.yml`} target="_blank" rel="noreferrer">review a country or tool</a>).
+            </p>
+            <p>
+              <strong>Funding and independence.</strong> Searches and reviews can be <Link className={a} href="/about/fund">funded</Link>.
+              Funding pays for work, not for a level: the level follows these rules, funders have no say over which projects are
+              found or kept, and they are named next to what they funded.
+            </p>
+            <p>
+              <strong>Now:</strong> tools {countByLevel(tools).reverse().map((x) => `${x.count} ${LEVEL_INFO[x.level].label}`).join(', ')};
+              countries {countByLevel(checked).reverse().map((x) => `${x.count} ${LEVEL_INFO[x.level].label}`).join(', ')}, every other country Bronze.
+            </p>
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
+              {checked.map((c) => (
+                <li key={c.name} className="flex items-center gap-2"><LevelDot level={c.level} />{c.name}</li>
+              ))}
+            </ul>
+          </Block>
           <Block id="model" title="Projects and dates">
             <List>
               <li>One study is one <strong>project</strong>, with every organization involved and every country it covers. Recurring reports, such as a yearly adequacy outlook, count once per edition.</li>

@@ -1,0 +1,49 @@
+name: Review a country or tool
+description: Check GridLens's projects for a country or tool you know well (for Diamond coverage)
+labels: ["coverage-review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reviewing. Pick a country or a tool, look through its projects and organizations on gridlens.org, and tell us what is wrong or missing. Once the fixes are in, the country or tool is marked Diamond with your name, affiliation and the date (https://gridlens.org/about#coverage). Vendors and developers are welcome to send corrections, but do not verify their own tool.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What you reviewed
+      options:
+        - Country
+        - Tool
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Country or tool
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: Projects that are wrong
+      description: Project links or titles, and why (not use, wrong organization, wrong year).
+  - type: textarea
+    id: missing
+    attributes:
+      label: Missing organizations or studies
+      description: Public links where possible.
+  - type: input
+    id: reviewer
+    attributes:
+      label: Your name and affiliation, as they should appear
+    validations:
+      required: true
+  - type: dropdown
+    id: relation
+    attributes:
+      label: Your relation to the tool
+      options:
+        - None
+        - I use it
+        - I work for its vendor or developer
+    validations:
+      required: true

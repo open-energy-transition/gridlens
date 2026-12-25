@@ -4,7 +4,9 @@ import { ArrowRight } from 'lucide-react';
 import type { CatalogueRecord } from '../types';
 import { Link, slug as toolSlug } from '../lib/router';
 import { openGrowth } from '../lib/insights';
-import { catalogueUpdated, isOpenSource, searchFreshness } from '../lib/tools';
+import { catalogueUpdated, isOpenSource } from '../lib/tools';
+import { checkedCountries, countByLevel, LEVEL_INFO, LEVELS, toolCoverages, type Level } from '../lib/coverage';
+import { LevelDot } from '../components/common/CoverageBadge';
 import { formatDate } from '../lib/dates';
 import { OPEN_SOURCE, PROPRIETARY } from '../lib/colors';
 import AdoptionRanking from '../components/common/AdoptionRanking';
@@ -34,30 +36,47 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-/** How fresh the catalogue is: the latest search, how many tools have had one, and each tool's last search. */
-function ToolUpdateStats() {
+/** The latest search, and how thoroughly each tool and each country has been searched (coverage levels). */
+function CoverageStats({ catalogue }: { catalogue: CatalogueRecord[] }) {
   const updated = catalogueUpdated();
-  const tools = searchFreshness();
-  const searched = tools.filter((t) => t.lastSearched);
+  const tools = useMemo(() => toolCoverages(catalogue), [catalogue]);
+  const countries = checkedCountries();
   if (!updated) return null;
+  const counts = (items: { level: Level }[]) => countByLevel(items).reverse().map(({ level, count }) => (
+    <span key={level} className="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap">
+      <LevelDot level={level} /><span className="tabular text-ink-100">{count}</span> {LEVEL_INFO[level].label}
+    </span>
+  ));
+  // One list per level, A–Z, under a "Gold · 16" heading, so the level does not rest on colour alone.
+  const grouped = <T extends { name: string; level: Level }>(items: T[], row: (i: T) => ReactNode) =>
+    [...LEVELS].reverse().filter((l) => items.some((i) => i.level === l)).map((l) => {
+      const of = items.filter((i) => i.level === l).sort((x, y) => x.name.localeCompare(y.name));
+      return (
+        <div key={l} className="mt-3">
+          <p className="flex items-center gap-2 text-xs text-ink-300"><LevelDot level={l} />{LEVEL_INFO[l].label}<span className="tabular text-ink-500">{of.length}</span></p>
+          <ul className="mt-1 grid grid-cols-2 gap-x-6 sm:grid-cols-3">{of.map((i) => <li key={i.name} className="truncate border-b border-ink-800/70 py-1 text-xs text-ink-200">{row(i)}</li>)}</ul>
+        </div>
+      );
+    });
+  const sep = <span className="mx-2 text-ink-600" aria-hidden="true">·</span>;
   return (
     <details className="group mt-6 text-sm text-ink-400">
       <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-        Latest search <span className="text-ink-100">{formatDate(updated)}</span>
-        <span className="mx-2 text-ink-600" aria-hidden="true">·</span>
-        <span className="tabular text-ink-100">{searched.length} of {tools.length}</span> tracked tools searched in depth
-        <span className="mx-2 text-ink-600" aria-hidden="true">·</span>
-        <span className="text-ink-200 underline decoration-ink-600 underline-offset-4 group-open:hidden">Last search per tool</span>
-        <span className="hidden text-ink-200 underline decoration-ink-600 underline-offset-4 group-open:inline">Hide</span>
+        <span className="inline-block">Latest search <span className="text-ink-100">{formatDate(updated)}</span></span>{sep}
+        <span className="inline-block">Tools{counts(tools)}</span>{sep}
+        <span className="inline-block">Countries{counts(countries)}</span>{sep}
+        <span className="inline-block text-ink-200 underline decoration-ink-600 underline-offset-4 group-open:hidden">Coverage per tool and country</span>
+        <span className="hidden text-ink-200 underline decoration-ink-600 underline-offset-4 group-open:inline-block">Hide</span>
       </summary>
-      <ul className="mt-3 grid grid-cols-2 gap-x-8 gap-y-1 sm:grid-cols-3 xl:grid-cols-5">
-        {tools.map((t) => (
-          <li key={t.name} className="flex justify-between gap-3 border-b border-ink-800/70 py-1 text-xs">
-            <Link href={`/tools/${toolSlug(t.name)}`} className="text-ink-200 hover:text-brand-200">{t.name}</Link>
-            <span className="tabular text-ink-400">{t.lastSearched ? formatDate(t.lastSearched) : 'not yet'}</span>
-          </li>
-        ))}
-      </ul>
+      <div className="mt-2 grid gap-x-10 lg:grid-cols-2">
+        <div>{grouped(tools, (t) => <Link href={`/tools/${toolSlug(t.name)}`} className="hover:text-brand-200">{t.name}</Link>)}</div>
+        <div>
+          {grouped(countries, (c) => c.name)}
+          <p className="mt-3 text-xs text-ink-500">Every other country: Bronze.{' '}
+            <Link href="/about#coverage" className="whitespace-nowrap text-ink-300 underline decoration-ink-600 underline-offset-4 hover:text-ink-50">How the levels work</Link>{sep}
+            <Link href="/about/fund" className="whitespace-nowrap text-ink-300 underline decoration-ink-600 underline-offset-4 hover:text-ink-50">Fund coverage</Link></p>
+        </div>
+      </div>
     </details>
   );
 }
@@ -137,14 +156,14 @@ export default function Overview({ catalogue }: { catalogue: CatalogueRecord[] }
           <Link href="/about/changelog" className="text-sm text-ink-300 underline decoration-ink-600 underline-offset-4 hover:text-ink-50">All changes</Link>
         </div>
         <ol className="mt-5 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
-          {(changelog as { date: string; title: string }[]).slice(0, 4).map((e) => (
+          {(changelog as { date: string; title: string; tag: string }[]).filter((e) => e.tag !== 'method').slice(0, 4).map((e) => (
             <li key={e.title}>
               <p className="font-mono text-xs text-ink-400">{e.date}</p>
               <p className="mt-1 text-sm leading-snug text-ink-200">{e.title}</p>
             </li>
           ))}
         </ol>
-        <ToolUpdateStats />
+        <CoverageStats catalogue={catalogue} />
       </section>
 
       <Section id="adoption" title="Adoption">

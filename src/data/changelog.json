@@ -1,7 +1,13 @@
 [
   {
     "date": "25 Dec 2026",
-    "tag": "coverage",
+    "tag": "method",
+    "title": "Coverage levels for every country and tool",
+    "description": "Each country and tool now shows how thoroughly it has been searched: Bronze (worldwide searches), Silver (every major organization checked, or a tool deep dive), Gold (plan editions, funders' libraries and follow-ups; for tools, most projects in thoroughly checked countries) and Diamond (reviewed by a named independent expert). A level drops one step when its last search is over a year old."
+  },
+  {
+    "date": "25 Dec 2026",
+    "tag": "method",
     "title": "Method page: how organizations are searched and joint studies credited",
     "description": "The methodology now describes the organization-by-organization search, the blind source review and how partners of joint studies are credited (low-strength evidence when the source does not say who ran the tool). The link-preview image shows the current numbers."
   },
