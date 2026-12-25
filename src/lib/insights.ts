@@ -76,8 +76,11 @@ export function projectsPerYear(records: CatalogueRecord[], from: number, to: nu
   return years;
 }
 
-/** Projects per year for each tool in [from, to], tools ordered by their dated projects in that window. */
-export function projectsPerYearByTool(records: CatalogueRecord[], from: number, to: number) {
+/**
+ * Projects per year for each tool in [from, to]. Tools are ordered by their average projects per year over the last
+ * `recentYears` years of the window (ties: all dated projects in the window); with `recentYears` 0, by the window total.
+ */
+export function projectsPerYearByTool(records: CatalogueRecord[], from: number, to: number, recentYears = 0) {
   const byTool = new Map<string, number[]>();
   for (const r of records) {
     if (!r.year || r.year < from || r.year > to) continue;
@@ -85,9 +88,13 @@ export function projectsPerYearByTool(records: CatalogueRecord[], from: number, 
     counts[r.year - from] += 1;
     byTool.set(r.tool_name, counts);
   }
+  const span = Math.min(recentYears, to - from + 1);
   return [...byTool]
-    .map(([tool, counts]) => ({ tool, counts, total: counts.reduce((a, n) => a + n, 0) }))
-    .sort((a, b) => b.total - a.total || a.tool.localeCompare(b.tool));
+    .map(([tool, counts]) => ({
+      tool, counts, total: counts.reduce((a, n) => a + n, 0),
+      recent: span ? counts.slice(-span).reduce((a, n) => a + n, 0) / span : 0,
+    }))
+    .sort((a, b) => b.recent - a.recent || b.total - a.total || a.tool.localeCompare(b.tool));
 }
 
 /** Share of open-source projects among dated projects in [from, to]; null when there are none. */
