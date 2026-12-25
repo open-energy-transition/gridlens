@@ -8,6 +8,7 @@ export const PAGES = [
   { path: '/ask', label: 'Ask', title: 'Ask · GridLens' },
   { path: '/about', label: 'Methodology', title: 'About & methodology · GridLens' },
   { path: '/about/changelog', label: 'Changelog', title: 'Changelog · GridLens' },
+  { path: '/about/fund', label: 'Fund coverage', title: 'Fund coverage · GridLens' },
   { path: '/about/contact', label: 'Contact', title: 'Contact · GridLens' },
   { path: '/about/legal', label: 'Legal & privacy', title: 'Legal & privacy · GridLens' },
 ] as const;

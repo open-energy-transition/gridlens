@@ -16,6 +16,8 @@ import { IMPACT_INFO, type Impact } from '../../lib/impact';
 import { MULTI, toggleValue, valuesOf } from '../../lib/multi';
 import MultiSelect from './MultiSelect';
 import { NIGHT } from '../../lib/colors';
+import { countryCoverage, toolCoverage } from '../../lib/coverage';
+import CoverageBadge from '../common/CoverageBadge';
 
 export type FilterKey = keyof Filters;
 
@@ -74,6 +76,22 @@ function Select({ label, value, options, display, onChange }: {
  * The filter panel (popover on desktop, bottom sheet on phones) offers every shared filter except those the chart
  * sets itself (`ignore`).
  */
+/** For one or two picked tools or countries: how thoroughly each was searched, since results can only be as complete as that. */
+function CoverageNote({ tools, countries, catalogue }: { tools: string[]; countries: string[]; catalogue: CatalogueRecord[] }) {
+  if (!tools.length && !countries.length || tools.length + countries.length > 3) return null;
+  const items = [
+    ...tools.map((t) => ({ name: t, what: 'tool' as const, c: toolCoverage(t, catalogue) })),
+    ...countries.map((n) => ({ name: n, what: 'country' as const, c: countryCoverage(n) })),
+  ];
+  const low = items.filter((i) => i.c.level === 'bronze').map((i) => i.name);
+  return (
+    <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-400">
+      {items.map((i) => <CoverageBadge key={i.what + i.name} what={i.what} coverage={i.c} prefix={i.name} />)}
+      {low.length > 0 && <span>{low.join(', ')}: worldwide searches only</span>}
+    </p>
+  );
+}
+
 export default function ChartCard({ id, title, description, fields: offered = ALL_FIELDS, actions, plain = false, ignore = [], choices, years = false, undatedNote = true, scope, className = '', data, link, projects, children }: {
   id: string;
   /** Extra classes for the card frame (e.g. h-full to match its neighbours in a grid row). */
@@ -283,6 +301,7 @@ export default function ChartCard({ id, title, description, fields: offered = AL
           })}
         </div>
       )}
+      <CoverageNote tools={ignore.includes('toolName') ? [] : valuesOf(filters.toolName)} countries={ignore.includes('country') ? [] : valuesOf(filters.country)} catalogue={catalogue} />
       {years === true && undatedNote && <div data-noexport><UndatedNote id={id} ignore={ignore} scope={scope} /></div>}
       {/* The chart's note sits directly above it, with the card's full width on phones. */}
       {description && <p className="mb-4 max-w-2xl text-sm leading-relaxed text-ink-400">{description}</p>}

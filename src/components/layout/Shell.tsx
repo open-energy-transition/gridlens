@@ -229,6 +229,7 @@ export default function Shell({ route, children }: { route: Route; children: Rea
             <Link href="/about">Methodology</Link>
             <Link href="/about/changelog">Changelog</Link>
             <Link href="/projects">Download data</Link>
+            <Link href="/about/fund">Fund coverage</Link>
             <Link href="/about/contact">Contact</Link>
             <a href="https://www.openenergytransition.org/imprint" target="_blank" rel="noreferrer">Imprint</a>
             <a href={REPO} target="_blank" rel="noreferrer">GitHub</a>

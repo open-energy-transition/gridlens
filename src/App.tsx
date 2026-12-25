@@ -12,6 +12,7 @@ import Projects from './pages/Projects';
 import Methodology from './pages/Methodology';
 import Changelog from './pages/Changelog';
 import Contact from './pages/Contact';
+import FundCoverage from './pages/FundCoverage';
 import Legal from './pages/Legal';
 import Ask from './pages/Ask';
 
@@ -41,6 +42,7 @@ export default function App() {
           {route.page === '/ask' && <Ask catalogue={catalogue} />}
           {route.page === '/about' && <Methodology catalogue={catalogue} />}
           {route.page === '/about/changelog' && <Changelog />}
+          {route.page === '/about/fund' && <FundCoverage catalogue={catalogue} />}
           {route.page === '/about/contact' && <Contact />}
           {route.page === '/about/legal' && <Legal />}
         </div>

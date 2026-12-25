@@ -29,3 +29,10 @@ export const DATASET_TO_ATLAS_NAME: Record<string, string> = {
 export function toAtlasName(countryLabel: string): string {
   return DATASET_TO_ATLAS_NAME[countryLabel] ?? countryLabel;
 }
+
+const ATLAS_TO_DATASET = new Map(Object.entries(DATASET_TO_ATLAS_NAME).filter(([k]) => k !== 'Türkiye').map(([k, v]) => [v, k]));
+
+/** The dataset country_label for a map atlas name (the reverse of toAtlasName). */
+export function fromAtlasName(atlasName: string): string {
+  return ATLAS_TO_DATASET.get(atlasName) ?? atlasName;
+}

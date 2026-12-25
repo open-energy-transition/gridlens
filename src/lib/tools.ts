@@ -1,4 +1,5 @@
 import toolsData from '../data/tools.json';
+import coverageData from '../data/coverage.json';
 
 export interface ToolInfo {
   name: string;
@@ -45,7 +46,8 @@ export function searchFreshness(tools: ToolInfo[] = TOOLS): { name: string; last
     .sort((a, b) => (a.lastSearched ?? '').localeCompare(b.lastSearched ?? '') || a.name.localeCompare(b.name));
 }
 
-/** The most recent search of any tool: when the catalogue was last updated. */
-export function catalogueUpdated(tools: ToolInfo[] = TOOLS): string | undefined {
-  return tools.map((t) => t.last_searched).filter(Boolean).sort().at(-1);
+/** The most recent search of any tool or country (organization by organization): when the catalogue was last updated. */
+const COUNTRY_SEARCHES = Object.values((coverageData as { countries: Record<string, { searched: string }> }).countries).map((c) => c.searched);
+export function catalogueUpdated(tools: ToolInfo[] = TOOLS, countries: string[] = COUNTRY_SEARCHES): string | undefined {
+  return [...tools.map((t) => t.last_searched), ...countries].filter(Boolean).sort().at(-1);
 }

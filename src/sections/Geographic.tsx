@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
+import { Link } from '../lib/router';
 import { safe } from '../lib/filters';
-import { toAtlasName } from '../lib/countryAliases';
+import { fromAtlasName, toAtlasName } from '../lib/countryAliases';
+import { countryCoverage, decisionMakers, LEVEL_INFO, LEVELS, nextStep, type Level } from '../lib/coverage';
+import CoverageBadge, { CoverageDetail } from '../components/common/CoverageBadge';
 import WorldMap from '../components/charts/WorldMap';
 import MapLegend from '../components/charts/MapLegend';
 import Segmented from '../components/chart/Segmented';
@@ -11,7 +14,26 @@ import { isOpenSource } from '../lib/tools';
 import ToolLogo from '../components/common/ToolLogo';
 import { useUrlState } from '../lib/urlState';
 
-type Metric = 'records' | 'tools';
+type Metric = 'records' | 'tools' | 'coverage';
+
+/** Map fill per coverage level: Bronze stays faint so the thoroughly checked countries stand out. */
+const FILL_ALPHA: Record<Level, string> = { bronze: '55', silver: '80', gold: '99', diamond: 'b3' };
+const coverageFill = (level: Level) => `${LEVEL_INFO[level].color}${FILL_ALPHA[level]}`;
+
+function CoverageLegend() {
+  return (
+    <div className="flex w-full shrink-0 flex-col gap-2 pt-3 lg:w-36 lg:pt-0">
+      <p className="text-xs text-ink-300">Coverage</p>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 lg:flex-col">
+        {[...LEVELS].reverse().map((l) => (
+          <Link key={l} href="/about#coverage" className="flex items-center gap-2 text-[11px] text-ink-400 hover:text-ink-100">
+            <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: coverageFill(l) }} />{LEVEL_INFO[l].label}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /** Tools used in a country, most projects first: the map tooltip (as on EarthPV). */
 export function ToolList({ tools }: { tools?: Map<string, number> }) {
@@ -34,7 +56,7 @@ export function ToolList({ tools }: { tools?: Map<string, number> }) {
 /** Where the tools are used. Hover or tap a country for its tools; a country in the list below filters every chart to it. */
 export default function Geographic() {
   // The map keeps every country visible so another one can be picked; the country filter only marks it.
-  const { records, filters, setFilters } = useChart('map', ['country']);
+  const { records, filters, setFilters, catalogue } = useChart('map', ['country']);
   const [metricParam, setMetric] = useUrlState('map_show', 'records');
   const metric = metricParam as Metric;
 
@@ -101,16 +123,27 @@ export default function Geographic() {
           label="Metric"
           value={metric}
           onChange={(v) => setMetric(v as Metric)}
-          options={[{ id: 'records', label: 'Projects' }, { id: 'tools', label: 'Distinct tools' }]}
+          options={[{ id: 'records', label: 'Projects' }, { id: 'tools', label: 'Distinct tools' }, { id: 'coverage', label: 'Coverage' }]}
         />
       }
     >
       <div className="flex flex-col lg:flex-row lg:gap-4">
         <div className="min-w-0 flex-1">
-          <WorldMap valueByCountry={mapValueByAtlasName} maxValue={maxValue} unit={metric === 'records' ? 'projects' : 'tools'}
-            details={(n) => <ToolList tools={atlasTools.get(n)} />} selected={valuesOf(filters.country).map(toAtlasName)} />
+          {metric === 'coverage' ? (
+            <WorldMap valueByCountry={mapValueByAtlasName} maxValue={maxValue} selected={valuesOf(filters.country).map(toAtlasName)}
+              fillOf={(n) => coverageFill(countryCoverage(fromAtlasName(n)).level)}
+              valueText={(_, v) => <span className="text-ink-100">{v.toLocaleString('en')} projects</span>} detailsAlways
+              details={(n) => {
+                const country = fromAtlasName(n);
+                const c = countryCoverage(country);
+                return <div className="mt-2 border-t border-ink-800 pt-2"><CoverageDetail what="country" coverage={c} decision={decisionMakers(country, catalogue)} next={nextStep('country', country, c, catalogue)} /></div>;
+              }} />
+          ) : (
+            <WorldMap valueByCountry={mapValueByAtlasName} maxValue={maxValue} unit={metric === 'records' ? 'projects' : 'tools'}
+              details={(n) => <><p className="mt-1"><CoverageBadge what="country" coverage={countryCoverage(fromAtlasName(n))} /></p><ToolList tools={atlasTools.get(n)} /></>} selected={valuesOf(filters.country).map(toAtlasName)} />
+          )}
         </div>
-        <MapLegend maxValue={maxValue} unitLabel={metric === 'records' ? 'Projects' : 'Tools'} />
+        {metric === 'coverage' ? <CoverageLegend /> : <MapLegend maxValue={maxValue} unitLabel={metric === 'records' ? 'Projects' : 'Tools'} />}
       </div>
       {multiCountryCount + globalCount + unplaced > 0 && (
         <p className="mt-3 text-xs text-ink-500">

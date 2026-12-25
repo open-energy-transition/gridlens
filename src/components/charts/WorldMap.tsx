@@ -25,9 +25,15 @@ interface WorldMapProps {
   details?: (name: string) => ReactNode;
   /** Countries shown as selected (atlas names). */
   selected?: string[];
+  /** Fill per country instead of the projects scale (e.g. coverage levels). */
+  fillOf?: (name: string) => string;
+  /** The box's main line instead of "<value> <unit>". */
+  valueText?: (name: string, value: number) => ReactNode;
+  /** Show `details` also for countries without a value. */
+  detailsAlways?: boolean;
 }
 
-export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'projects', details, selected }: WorldMapProps) {
+export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'projects', details, selected, fillOf, valueText, detailsAlways }: WorldMapProps) {
   const [loadError, setLoadError] = useState(false);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [position, setPosition] = useState<{ coordinates: [number, number]; zoom: number }>({
@@ -170,9 +176,10 @@ export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'pr
                     }}
                     // A tap (touch has no hover) opens the country's box; it never filters.
                     onClick={(e) => { setHoveredKey(geo.rsmKey); show(e, name, value); }}
-                    fill={isHovered ? MAP_HOVER : mapColorFor(value, maxValue)}
-                    stroke={selected?.includes(name) ? MAP_HOVER : MAP_BORDER}
-                    strokeWidth={(selected?.includes(name) ? 1.6 : 0.5) / position.zoom}
+                    // With its own fills (coverage levels) a hovered or selected country keeps its fill and gets an outline.
+                    fill={fillOf ? fillOf(name) : isHovered ? MAP_HOVER : mapColorFor(value, maxValue)}
+                    stroke={selected?.includes(name) || (fillOf && isHovered) ? MAP_HOVER : MAP_BORDER}
+                    strokeWidth={(selected?.includes(name) || (fillOf && isHovered) ? 1.6 : 0.5) / position.zoom}
                     style={{ outline: 'none', cursor: 'pointer' }}
                   />
                 );
@@ -187,8 +194,8 @@ export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'pr
         <div data-noexport className="mt-2 flex items-start justify-between gap-3 border border-ink-700 bg-ink-950/95 px-3 py-2 text-xs">
           <div className="min-w-0">
             <p className="font-semibold text-ink-50">{tooltip.name}</p>
-            <p className="text-brand-300">{tooltip.value.toLocaleString()} {unit}</p>
-            {tooltip.value > 0 && details?.(tooltip.name)}
+            <p className="text-brand-300">{valueText ? valueText(tooltip.name, tooltip.value) : <>{tooltip.value.toLocaleString()} {unit}</>}</p>
+            {(detailsAlways || tooltip.value > 0) && details?.(tooltip.name)}
           </div>
           <button type="button" onClick={() => { setTooltip(null); setHoveredKey(null); }} aria-label="Close"
             className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center text-ink-400 hover:text-ink-100">×</button>
@@ -200,8 +207,8 @@ export default function WorldMap({ valueByCountry, maxValue, onHover, unit = 'pr
           style={{ left: Math.min(Math.max(tooltip.x, 136), (wrapperRef.current?.clientWidth ?? 800) - 136), top: tooltip.y }}
         >
           <p className="font-semibold text-ink-50">{tooltip.name}</p>
-          <p className="text-brand-300">{tooltip.value.toLocaleString()} {unit}</p>
-          {tooltip.value > 0 && details?.(tooltip.name)}
+          <p className="text-brand-300">{valueText ? valueText(tooltip.name, tooltip.value) : <>{tooltip.value.toLocaleString()} {unit}</>}</p>
+          {(detailsAlways || tooltip.value > 0) && details?.(tooltip.name)}
         </div>
       ))}
     </div>

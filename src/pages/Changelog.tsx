@@ -2,7 +2,7 @@ import BrushDots from '../components/common/BrushDots';
 import changelogData from '../data/changelog.json';
 import AboutTabs from './AboutTabs';
 
-type Tag = 'added' | 'removed' | 'reclassified' | 'coverage';
+type Tag = 'added' | 'removed' | 'reclassified' | 'coverage' | 'method';
 
 interface Entry {
   date: string;
@@ -16,6 +16,7 @@ const entries = changelogData as Entry[];
 const TAGS: Record<Tag, { label: string; dot: string }> = {
   added: { label: 'Added', dot: 'bg-brand-400' },
   coverage: { label: 'Coverage', dot: 'bg-rose-400' },
+  method: { label: 'Method', dot: 'bg-ink-300' },
   reclassified: { label: 'Reclassified', dot: 'bg-sage-400' },
   removed: { label: 'Removed', dot: 'bg-ink-500' },
 };
