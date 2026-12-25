@@ -10,8 +10,8 @@
 *Which tools model the grid, who uses them, and for which decisions.*
 
 Live at **[gridlens.org](https://gridlens.org)**. GridLens collects public
-evidence of which energy system models grid operators, utilities,
-regulators, consultancies and researchers use, from PLEXOS to PyPSA:
+evidence of the energy system models used by grid operators, utilities,
+regulators, consultancies and researchers:
 thousands of documented projects for the tools in `src/data/tools.json`,
 each with the organizations, countries, grid decision and a source.
 Built and maintained by [Open Energy Transition](https://openenergytransition.org/).
