@@ -1,5 +1,17 @@
 [
   {
+    "date": "25 Dec 2026",
+    "tag": "added",
+    "title": "26 countries: organizations checked one by one",
+    "description": "Organization-first passes for Australia, Brazil, Canada, Egypt, Indonesia, Italy, Japan, Malaysia, Mexico, Nigeria, Pakistan, the Philippines, Poland, Saudi Arabia, South Africa, South Korea, Spain, Taiwan, Thailand, Türkiye, the UK and Vietnam, plus follow-up and deep passes for the USA, Germany, India and China. Each country's grid operators, utilities, regulators, government bodies, research institutes, universities and consultancies were checked for all tracked tools, followed by a blind source review; every row has a quote found on the source page. Studies with several partners credit each named partner, with joint credit marked as weaker evidence when the paper does not say who ran the tool. 6,843 to 11,122 projects."
+  },
+  {
+    "date": "25 Dec 2026",
+    "tag": "reclassified",
+    "title": "Organization names unified",
+    "description": "Pöyry is now listed under AFRY, and spelling, language and acronym variants of about 40 organizations (for example EGAT, JGSEE, RSE, Areti, EPPO, Hatch, COPPE/UFRJ) now use one name. Two rows that credited a co-author who did not run the model were unpublished."
+  },
+  {
     "date": "23 Dec 2026",
     "tag": "added",
     "title": "India: organizations checked one by one",
