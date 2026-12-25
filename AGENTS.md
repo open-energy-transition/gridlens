@@ -7,7 +7,7 @@ before making any change.
 ## What this is
 
 GridLens is a public, open-source, zero-backend web app tracking real-world
-adoption of energy system modelling tools (PLEXOS, PyPSA, and dozens more)
+adoption of energy system modelling tools (PLEXOS, PyPSA and 18 more)
 by institutions worldwide — which organization, in which country, uses
 which tool, for what grid decision, with evidence. Built and maintained by
 Open Energy Transition; this is the canonical public repo for the dataset

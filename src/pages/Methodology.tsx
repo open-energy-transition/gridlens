@@ -97,6 +97,7 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
           <Block id="sources" title="How projects are found">
             <List>
               <li>Studies since 2010, searched country by country worldwide in many languages: web search engines, scholarly indexes such as <a className={a} href="https://openalex.org" target="_blank" rel="noreferrer">OpenAlex</a>, procurement and regulatory documents.</li>
+              <li><strong>Organization by organization.</strong> For the larger countries, each grid operator, utility, regulator, ministry, research institute, university and consultancy is searched on its own for every tracked tool: its own reports and plan editions, its filings and procurement, papers by its staff, and studies in funders’ libraries (World Bank, ADB and others).</li>
               <li>Deeper passes: older studies back to 2010, and a US state-by-state search for EnCompass.</li>
               <li>Each tool page shows when its projects were last searched.</li>
             </List>
@@ -111,6 +112,8 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
             <List>
               <li><strong>Quote on the page.</strong> A script must find each candidate’s quote word for word on the source page.</li>
               <li><strong>One name per organization.</strong> Names are reviewed against the existing catalogue: one spelling per organization per country. A parent company and its subsidiary stay separate.</li>
+              <li><strong>Blind source review.</strong> A second reviewer, who does not see why a row was found, re-reads every new source and keeps, corrects or drops the row.</li>
+              <li><strong>Joint studies.</strong> When a study names several partners, each is credited; if the source does not say which partner ran the tool (for example in a paper’s author contributions), the credit is marked as low-strength evidence. A partner the source shows did not run the tool is not credited.</li>
               <li><strong>Final review</strong> of every new project before it is published.</li>
               <li><strong>Two independent reviews.</strong> In December 2026 every published row was checked against its source twice. Rows both reviews judged not to be use were unpublished; they stay in the data as candidates with the reason.</li>
               <li><strong>Dead links</strong> are replaced by archived copies.</li>
@@ -135,7 +138,7 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
               ))}
               <div><dt className="font-medium text-ink-100">Decision-makers</dt><dd>Grid and system operators, utilities, regulators and ministries.</dd></div>
               <div><dt className="font-medium text-ink-100">Grid decision</dt><dd>The kind of decision a project supports, from the source. Marked “decision inferred” when the source does not state it.</dd></div>
-              <div><dt className="font-medium text-ink-100">Evidence strength</dt><dd>How directly the source shows the use: high for the organization’s own document, medium for a vendor case study or third-party mention, low for indirect evidence.</dd></div>
+              <div><dt className="font-medium text-ink-100">Evidence strength</dt><dd>How directly the source shows the use: high for the organization’s own document, medium for a vendor case study or third-party mention, low for indirect evidence, including joint studies that do not say which partner ran the tool.</dd></div>
             </dl>
           </Block>
 
