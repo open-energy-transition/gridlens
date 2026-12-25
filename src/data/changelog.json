@@ -1,6 +1,12 @@
 [
   {
     "date": "25 Dec 2026",
+    "tag": "coverage",
+    "title": "Method page: how organizations are searched and joint studies credited",
+    "description": "The methodology now describes the organization-by-organization search, the blind source review and how partners of joint studies are credited (low-strength evidence when the source does not say who ran the tool). The link-preview image shows the current numbers."
+  },
+  {
+    "date": "25 Dec 2026",
     "tag": "added",
     "title": "26 countries: organizations checked one by one",
     "description": "Organization-first passes for Australia, Brazil, Canada, Egypt, Indonesia, Italy, Japan, Malaysia, Mexico, Nigeria, Pakistan, the Philippines, Poland, Saudi Arabia, South Africa, South Korea, Spain, Taiwan, Thailand, Türkiye, the UK and Vietnam, plus follow-up and deep passes for the USA, Germany, India and China. Each country's grid operators, utilities, regulators, government bodies, research institutes, universities and consultancies were checked for all tracked tools, followed by a blind source review; every row has a quote found on the source page. Studies with several partners credit each named partner, with joint credit marked as weaker evidence when the paper does not say who ran the tool. 6,843 to 11,122 projects."
