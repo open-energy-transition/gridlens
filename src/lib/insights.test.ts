@@ -67,6 +67,13 @@ describe('projectsPerYearByTool', () => {
     expect(rows[0].counts).toEqual([0, 0, 0, 0, 0, 1, 1]);
     expect(rows[1].counts[0]).toBe(1);
   });
+
+  it('ranks by the average of the last years when asked, not by the window total', () => {
+    const old = [2018, 2019, 2020].map((year) => project('PLEXOS', [ree], { year }));
+    const rows = projectsPerYearByTool([...data, ...old], 2018, 2025, 2);
+    expect(rows.map((r) => [r.tool, r.total, r.recent])).toEqual([['PyPSA', 2, 1], ['PLEXOS', 4, 0]]);
+    expect(projectsPerYearByTool([...data, ...old], 2018, 2025)[0].tool).toBe('PLEXOS');
+  });
 });
 
 describe('organizationDirectory', () => {

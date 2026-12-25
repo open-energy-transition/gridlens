@@ -17,6 +17,8 @@ import type { CatalogueRecord, Filters } from '../types';
 
 const LAST = THIS_YEAR - 1;
 const TOP = 6;
+/** The default tools are the busiest over the last two years (this one included), not over the whole timeline. */
+const RECENT = 2;
 const HEIGHTS: Record<string, number> = { s: 224, m: 360, l: 520 };
 const QUICK = 'rounded-full border border-dashed border-ink-600 px-2.5 py-1 text-xs text-ink-300 hover:text-ink-50';
 // Both charts are timelines: the study-year filter does not apply, the card's slider picks the first year instead.
@@ -76,7 +78,7 @@ export function MomentumTools() {
   const { records } = useChart('momentum-tools', IGNORE);
   const [from] = useTimelineFrom();
   const years = useMemo(() => projectsPerYear(records, from, THIS_YEAR), [records, from]);
-  const byTool = useMemo(() => projectsPerYearByTool(records, from, THIS_YEAR), [records, from]);
+  const byTool = useMemo(() => projectsPerYearByTool(records, from, THIS_YEAR, RECENT), [records, from]);
   const [picked, setPicked] = useUrlState('momentum_tools', '');
   const [measure, setMeasure] = useUrlState('momentum_lines', 'count');
   const share = measure === 'share';
@@ -118,7 +120,7 @@ export function MomentumTools() {
           {lines.length > 0 && <YearLines years={years.map((y) => y.year)} lines={lines} unit={share ? '%' : ''} height={HEIGHTS[size] ?? HEIGHTS.s} />}
           <div className="mt-4 flex flex-wrap gap-1.5" data-noexport>
             <button type="button" onClick={() => setPicked(byTool.map((t) => t.tool).join('|'))} className={QUICK}>All tools</button>
-            <button type="button" onClick={() => setPicked('')} className={QUICK}>Top {TOP}</button>
+            <button type="button" onClick={() => setPicked('')} className={QUICK}>Top {TOP}, {THIS_YEAR - RECENT + 1}–{THIS_YEAR}</button>
             {byTool.map((t) => {
               const on = chosen.includes(t.tool);
               return (
