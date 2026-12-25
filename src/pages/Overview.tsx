@@ -88,7 +88,7 @@ export default function Overview({ catalogue }: { catalogue: CatalogueRecord[] }
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-300">
               GridLens collects public evidence of which energy system models grid operators, utilities, regulators,
-              consultancies and researchers use, from PLEXOS to PyPSA.
+              consultancies and researchers use.
             </p>
             <AskBox variant="hero" />
             <dl className="mt-8 flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-400">
