@@ -92,10 +92,6 @@ export function seriesDash(index: number): string {
 export const CHART_GRID = '#2a2a2a';
 export const CHART_AXIS = '#4d4d4d';
 export const CHART_TICK = '#969696';
-export const CHART_TOOLTIP_BG = '#1c1c1c';
-export const CHART_TOOLTIP_BORDER = '#2a2a2a';
-export const CHART_TOOLTIP_TEXT = '#ededec';
-export const CHART_CURSOR = 'rgba(255, 255, 255, 0.05)';
 
 // Sequential map scale: a clearly visible mid red (a little evidence, L* 37) through the data red to light pink (a lot,
 // L* 82, still apart from the white hover), 8-10 L* apart per step, so more evidence is always more visible against

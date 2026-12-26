@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { adoptionByTool, applyFilters, periodStart, countBy, countByOrganization, uniqSorted, uniqueCount, safe } from './filters';
+import { adoptionByTool, applyFilters, periodStart, uniqSorted, safe } from './filters';
 import type { CatalogueRecord, Filters } from '../types';
 import { EMPTY_FILTERS } from '../types';
 import { purposeMatrix } from './insights';
@@ -106,49 +106,7 @@ describe('applyFilters', () => {
   });
 });
 
-describe('countBy', () => {
-  it('counts occurrences and sorts descending', () => {
-    const records = [record({ tool_name: 'PLEXOS' }), record({ tool_name: 'PLEXOS' }), record({ tool_name: 'PyPSA' })];
-    const result = countBy(records, 'tool_name');
-    expect(result[0]).toEqual({ name: 'PLEXOS', count: 2 });
-    expect(result[1]).toEqual({ name: 'PyPSA', count: 1 });
-  });
-
-  it('skips empty values', () => {
-    const records = [record({ tool_name: '' }), record({ tool_name: 'PLEXOS' })];
-    expect(countBy(records, 'tool_name')).toHaveLength(1);
-  });
-});
-
-describe('countByOrganization', () => {
-  it('counts a single-org project once', () => {
-    const records = [record()];
-    expect(countByOrganization(records)).toEqual([{ name: 'ONS', count: 1 }]);
-  });
-
-  it('counts a 2-org project once per organization', () => {
-    const proj = record({
-      organizations: [
-        { name: 'ACER', role: 'commissioner', institution_category: 'international_body', country_label: 'Multi-country' },
-        { name: 'ENTSO-E', role: 'commissioner', institution_category: 'international_body', country_label: 'Multi-country' },
-      ],
-      countries: ['Germany', 'France', 'Spain'],
-      geo_scope: 'multi_country',
-      region_label: 'European Union',
-    });
-    const result = countByOrganization([proj]);
-    expect(result).toHaveLength(2);
-    expect(result.find(r => r.name === 'ACER')?.count).toBe(1);
-    expect(result.find(r => r.name === 'ENTSO-E')?.count).toBe(1);
-  });
-
-  it('counts the same org across multiple projects', () => {
-    const proj1 = record({ organizations: [{ name: 'ONS', role: 'direct_user', institution_category: 'utility_iso_rto', country_label: 'Brazil' }] });
-    const proj2 = record({ project_id: 'P2', organizations: [{ name: 'ONS', role: 'consultant_modeler', institution_category: 'utility_iso_rto', country_label: 'Brazil' }] });
-    const result = countByOrganization([proj1, proj2]);
-    expect(result.find(r => r.name === 'ONS')?.count).toBe(2);
-  });
-
+describe('adoptionByTool', () => {
   it('does not count an organization that was only the subject of the study', () => {
     const proj = record({
       organizations: [
@@ -156,20 +114,15 @@ describe('countByOrganization', () => {
         { name: 'PLN', role: 'subject_of_study', institution_category: 'utility_generation', country_label: 'Indonesia' },
       ],
     });
-    expect(countByOrganization([proj])).toEqual([{ name: 'MIT', count: 1 }]);
     expect(adoptionByTool([proj])[0].count).toBe(1);
   });
 });
 
-describe('uniqSorted / uniqueCount', () => {
+describe('uniqSorted', () => {
   const records = [record({ country_label: 'Brazil' }), record({ country_label: 'Canada' }), record({ country_label: 'Brazil' })];
 
   it('uniqSorted deduplicates and sorts alphabetically', () => {
     expect(uniqSorted(records, 'country_label')).toEqual(['Brazil', 'Canada']);
-  });
-
-  it('uniqueCount matches uniqSorted length', () => {
-    expect(uniqueCount(records, 'country_label')).toBe(2);
   });
 });
 

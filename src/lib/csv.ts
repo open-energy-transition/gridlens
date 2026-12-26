@@ -73,9 +73,5 @@ export function saveFile(filename: string, content: Blob | string, type = 'text/
   URL.revokeObjectURL(url);
 }
 
-export function downloadCsv(filename: string, records: CatalogueRecord[], columns?: (keyof CatalogueRecord)[]): void {
-  saveFile(filename, toCsv(records, columns));
-}
-
 
 export { ALL_COLUMNS };

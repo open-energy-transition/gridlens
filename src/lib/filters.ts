@@ -67,44 +67,6 @@ export function applyFilters(records: CatalogueRecord[], filters: Filters, thisY
   });
 }
 
-export function countBy(records: CatalogueRecord[], field: keyof CatalogueRecord) {
-  const counts = new Map<string, number>();
-  for (const r of records) {
-    const v = safe(r[field]);
-    if (!v) continue;
-    counts.set(v, (counts.get(v) ?? 0) + 1);
-  }
-  return Array.from(counts.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count);
-}
-
-/** Count projects per organization across all projects' `organizations` arrays. */
-export function countByOrganization(records: CatalogueRecord[]) {
-  const counts = new Map<string, number>();
-  for (const r of records) {
-    const seen = new Set<string>();
-    for (const org of usersOf(r.organizations)) {
-      if (org.name && !seen.has(org.name)) {
-        seen.add(org.name);
-        counts.set(org.name, (counts.get(org.name) ?? 0) + 1);
-      }
-    }
-  }
-  return Array.from(counts.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count);
-}
-
-export function uniqueCount(records: CatalogueRecord[], field: keyof CatalogueRecord): number {
-  const set = new Set<string>();
-  for (const r of records) {
-    const v = safe(r[field]);
-    if (v) set.add(v);
-  }
-  return set.size;
-}
-
 /**
  * Adoption ranking: per tool, the number of distinct organizations using it (optionally only organizations
  * of one sector), largest first.

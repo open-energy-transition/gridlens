@@ -2,13 +2,6 @@
 // (the unit) and the dot spacing are picked together by `autoDots`, so dots keep a pleasant size whatever the
 // data, the controls and the screen width.
 
-/** The smallest of 1, 2, 5, 10, 20, 50, … that is at least `min`. */
-export function niceUnit(min: number): number {
-  for (let scale = 1; ; scale *= 10) {
-    for (const m of [1, 2, 5]) if (m * scale >= min) return m * scale;
-  }
-}
-
 /** What one dot may stand for, smallest first: 1, 2, 4, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1,000 … up to `upTo`. */
 export function unitLadder(upTo: number): number[] {
   const units = [1, 2, 4, 5];

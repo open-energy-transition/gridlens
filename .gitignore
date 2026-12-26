@@ -6,3 +6,5 @@ dist/
 research/known_institutions.csv
 research/evidence_*.jsonl
 research/audit/
+__pycache__/
+*.py[cod]
