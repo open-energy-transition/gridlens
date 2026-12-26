@@ -29,6 +29,16 @@ export function periodStart(period: string, thisYear = new Date().getFullYear())
   return thisYear - Number(period) + 1;
 }
 
+/**
+ * The years a period covers, for headings: "2025–2026", "2026" (one year) or "all years". Word joiners round
+ * the dash keep the range on one line when a heading wraps.
+ */
+export function periodLabel(period: string, thisYear = new Date().getFullYear()): string {
+  if (period === 'All') return 'all years';
+  const from = periodStart(period, thisYear);
+  return from === thisYear ? String(thisYear) : `${from}\u2060–\u2060${thisYear}`;
+}
+
 export function applyFilters(records: CatalogueRecord[], filters: Filters, thisYear = new Date().getFullYear()): CatalogueRecord[] {
   const search = filters.search.trim().toLowerCase();
   const since = filters.period === 'All' ? null : periodStart(filters.period, thisYear);

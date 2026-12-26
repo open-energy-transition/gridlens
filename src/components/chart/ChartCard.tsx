@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, Download, ImageDown, Link2, Search, SlidersHorizontal, X } from 'lucide-react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { CardHeading } from '../../lib/headingLevel';
+import { Check, Download, ImageDown, Link2, MoreHorizontal, Search, SlidersHorizontal, X } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { rowsToCsv, saveFile, toCsv } from '../../lib/csv';
 import type { Filters } from '../../types';
@@ -15,7 +16,8 @@ import { DECISION_INFO } from '../../lib/insights';
 import { IMPACT_INFO, type Impact } from '../../lib/impact';
 import { MULTI, toggleValue, valuesOf } from '../../lib/multi';
 import MultiSelect from './MultiSelect';
-import { NIGHT } from '../../lib/colors';
+import { PAGE } from '../../lib/colors';
+import { loadDetails } from '../../lib/catalogueData';
 import { countryCoverage, toolCoverage } from '../../lib/coverage';
 import CoverageBadge from '../common/CoverageBadge';
 
@@ -61,7 +63,7 @@ function Select({ label, value, options, display, onChange }: {
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-ink-800 bg-ink-900 px-2.5 py-2 text-sm text-ink-200 outline-none focus:border-brand-500"
+        className="w-full rounded-lg border border-ink-800 bg-ink-900 px-2.5 py-2 text-sm text-ink-200 outline-none focus:border-ink-50"
       >
         <option value="All">All</option>
         {options.map((o) => <option key={o} value={o}>{display(o)}</option>)}
@@ -92,8 +94,10 @@ function CoverageNote({ tools, countries, catalogue }: { tools: string[]; countr
   );
 }
 
-export default function ChartCard({ id, title, description, fields: offered = ALL_FIELDS, actions, plain = false, ignore = [], choices, years = false, undatedNote = true, scope, className = '', data, link, projects, children }: {
+export default function ChartCard({ id, as, title, description, fields: offered = ALL_FIELDS, actions, plain = false, ignore = [], choices, years = false, undatedNote = true, scope, className = '', data, link, projects, children }: {
   id: string;
+  /** Heading level of the title (default: from `CardHeading`, h3 on the overview). */
+  as?: 'h2' | 'h3';
   /** Extra classes for the card frame (e.g. h-full to match its neighbours in a grid row). */
   className?: string;
   /** Records this card is about (e.g. one tool's projects), for the unknown-year count. */
@@ -126,16 +130,32 @@ export default function ChartCard({ id, title, description, fields: offered = AL
   const options = { ...all, ...choices };
   const fields = offered.filter((k) => !ignore.includes(k));
   const [open, setOpen] = useState(false);
+  const [more, setMore] = useState(false);
+  const moreBox = useRef<HTMLDivElement>(null);
+  const contextHeading = useContext(CardHeading);
+  const Heading = as ?? contextHeading;
   const [copied, setCopied] = useState(false);
   const [exporting, setExporting] = useState(false);
   const card = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   // Filters set away from their defaults (the badge on the Filters button).
   const changed = fields.filter((k) => filters[k].trim() !== DEFAULT_FILTERS[k]).length;
-  // The study period is always shown as a chip (also the default), so readers see which years they are looking at.
+  // The study period is always shown as a chip (also the default), so readers see which years they are looking at,
+  // except next to this card's own year slider, which already says it; the image (no slider) still gets the chip.
   const active = fields.filter((k) => filters[k].trim() !== DEFAULT_FILTERS[k] || (k === 'period' && years === true))
+    .filter((k) => !(k === 'period' && years === true && !exporting))
     // The years come first in every card, then the filters in the panel's order.
     .sort((a, b) => Number(b === 'period') - Number(a === 'period'));
+
+  // The narrow-card overflow menu (link, image, data) closes on Escape and on a click outside it.
+  useEffect(() => {
+    if (!more) return;
+    const off = (e: Event) => { if (!moreBox.current?.contains(e.target as Node)) setMore(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMore(false); moreBox.current?.querySelector<HTMLElement>('button')?.focus(); } };
+    document.addEventListener('pointerdown', off);
+    window.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', off); window.removeEventListener('keydown', esc); };
+  }, [more]);
 
   useEffect(() => {
     if (!open) return;
@@ -159,7 +179,9 @@ export default function ChartCard({ id, title, description, fields: offered = AL
   }
 
   const name = `gridlens-${id}`;
-  function downloadData() {
+  async function downloadData() {
+    // The project rows carry their long texts (sources, quotes, notes) only once the catalogue details are in.
+    if (!data) await loadDetails().catch(() => undefined);
     saveFile(`${name}.csv`, data ? rowsToCsv(data()) : toCsv(projects ?? records));
   }
   // The card as a PNG, without its controls, with the source and the link to this view underneath.
@@ -172,7 +194,7 @@ export default function ChartCard({ id, title, description, fields: offered = AL
       const pad = plain ? 24 : 0;
       const { offsetWidth: w, offsetHeight: h } = card.current;
       const png = await toPng(card.current, {
-        pixelRatio: 2, backgroundColor: NIGHT,
+        pixelRatio: 2, backgroundColor: PAGE,
         width: w + 2 * pad, height: h + 2 * pad,
         style: { boxSizing: 'border-box', width: `${w + 2 * pad}px`, height: `${h + 2 * pad}px`, padding: `${pad}px` },
         filter: (n) => !(n instanceof HTMLElement && n.dataset.noexport !== undefined),
@@ -193,32 +215,57 @@ export default function ChartCard({ id, title, description, fields: offered = AL
       <div className="mb-4 flex flex-col gap-3">
         <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          {title && <h3 className="font-display text-2xl leading-tight text-ink-50">{title}</h3>}
+          {title && <Heading className="font-display text-2xl leading-tight text-ink-50">{title}</Heading>}
+          {/* A page-wide bar (tool pages): say what its buttons apply to, so they do not float alone. */}
+          {!title && plain && <p className="pt-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">Filters for this page</p>}
         </div>
         <div data-noexport className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <button type="button" onClick={copyLink} className={iconBtn} aria-label={`Copy link to ${title ?? 'this view'}`} title="Copy link to this view">
-            {copied ? <Check size={15} /> : <Link2 size={15} />}
-          </button>
-          <button type="button" onClick={downloadImage} className={iconBtn} aria-label={`Download ${title ?? 'this view'} as an image`} title="Download image (PNG)">
-            <ImageDown size={15} />
-          </button>
-          <button type="button" onClick={downloadData} className={iconBtn} aria-label={`Download the data of ${title ?? 'this view'}`} title="Download data (CSV)">
-            <Download size={15} />
-          </button>
-          {fields.length > 0 && <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Filters" className={`${iconBtn} ${changed ? 'border-brand-500/70 text-brand-200' : ''}`}>
+          {/* Wide cards: three buttons. Narrow cards (phones): one "⋯" menu, so the title keeps at most two lines. */}
+          <div className="hidden items-center gap-1.5 @md:flex sm:gap-2">
+            <button type="button" onClick={copyLink} className={iconBtn} aria-label={`Copy link to ${title ?? 'this view'}`} title="Copy link to this view">
+              {copied ? <Check size={15} /> : <Link2 size={15} />}
+            </button>
+            <button type="button" onClick={downloadImage} className={iconBtn} aria-label={`Download ${title ?? 'this view'} as an image`} title="Download image (PNG)">
+              <ImageDown size={15} />
+            </button>
+            <button type="button" onClick={downloadData} className={iconBtn} aria-label={`Download the data of ${title ?? 'this view'}`} title="Download data (CSV)">
+              <Download size={15} />
+            </button>
+          </div>
+          <div ref={moreBox} className="relative @md:hidden">
+            <button type="button" onClick={() => setMore((m) => !m)} className={iconBtn} aria-label={`Share or download ${title ?? 'this view'}`} aria-expanded={more} aria-haspopup="menu">
+              {copied ? <Check size={15} /> : <MoreHorizontal size={15} />}
+            </button>
+            {more && (
+              <div role="menu" className="popover absolute right-0 top-full z-30 mt-2 w-52 rounded-lg bg-ink-950 p-1">
+                {([
+                  [Link2, 'Copy link', copyLink],
+                  [ImageDown, 'Download image (PNG)', downloadImage],
+                  [Download, 'Download data (CSV)', downloadData],
+                ] as const).map(([Icon, text, run]) => (
+                  <button key={text} type="button" role="menuitem" onClick={() => { setMore(false); void run(); }}
+                    className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm text-ink-200 hover:bg-ink-800/70 hover:text-ink-50">
+                    <Icon size={15} />{text}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {fields.length > 0 && <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Filters" className={`${iconBtn} relative ${changed ? 'border-ink-50 text-ink-50' : ''}`}>
             <SlidersHorizontal size={15} />
             <span className="hidden @xl:inline">Filters</span>
-            {/* Always takes its space, so neighbouring controls (the year slider) never shift when a filter is set. */}
-            <span className={`min-w-5 rounded-full bg-brand-500/20 px-1.5 text-center tabular-nums ${changed ? '' : 'invisible hidden @xl:inline-block'}`}>{changed || 0}</span>
+            {/* Never changes the button's width (on narrow cards it sits on the corner): a wider button group would wrap
+                the title onto another line and push the year slider down while it is being dragged. */}
+            <span className={`absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-ink-800 px-1.5 text-center text-[11px] leading-5 tabular-nums ring-2 ring-ink-950 @xl:static @xl:inline-block @xl:text-xs @xl:leading-4 @xl:ring-0 ${changed ? '' : 'invisible'}`}>{changed || 0}</span>
           </button>}
           {open && (
             <>
-              <button type="button" aria-label="Close filters" onClick={() => setOpen(false)} className="fixed inset-0 z-30 cursor-default bg-black/50 md:bg-transparent" />
+              <button type="button" aria-label="Close filters" onClick={() => setOpen(false)} className="fixed inset-0 z-30 cursor-default bg-black/30 md:bg-transparent" />
               <div
                 ref={panel}
                 role="dialog"
                 aria-label={`Filters for ${title ?? 'this page'}`}
-                className="fixed inset-x-0 bottom-0 z-40 max-h-[85vh] overflow-y-auto rounded-t-xl border border-ink-700 bg-ink-950 p-4 pb-6 shadow-2xl shadow-black/60 md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:mt-2 md:max-h-[calc(100vh-6rem)] md:w-[34rem] md:rounded-lg"
+                className="popover fixed inset-x-0 bottom-0 z-40 max-h-[85vh] overflow-y-auto rounded-t-xl bg-ink-950 p-4 pb-6 md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:mt-2 md:max-h-[calc(100vh-6rem)] md:w-[34rem] md:rounded-lg"
               >
                 <div className="mb-3 flex items-center justify-between">
                   <div>
@@ -238,7 +285,7 @@ export default function ChartCard({ id, title, description, fields: offered = AL
                           value={filters.search}
                           onChange={(e) => set('search', e.target.value)}
                           placeholder="Search all fields…"
-                          className="w-full rounded-lg border border-ink-800 bg-ink-900 py-2 pl-8 pr-2.5 text-sm text-ink-200 outline-none focus:border-brand-500"
+                          className="w-full rounded-lg border border-ink-800 bg-ink-900 py-2 pl-8 pr-2.5 text-sm text-ink-200 outline-none focus:border-ink-50"
                         />
                       </span>
                     </label>
@@ -253,7 +300,7 @@ export default function ChartCard({ id, title, description, fields: offered = AL
                   {activeCount(filters) > 0 && (
                     <button type="button" onClick={() => setFilters({ ...DEFAULT_FILTERS, ...Object.fromEntries(ignore.map((k) => [k, filters[k]])) })} className="rounded-full border border-ink-700 px-4 py-2 text-sm text-ink-300 hover:text-ink-100">Clear all</button>
                   )}
-                  <button type="button" onClick={() => setOpen(false)} className="rounded-full bg-ink-50 px-4 py-2 text-sm font-medium text-ink-950 hover:bg-white">Done</button>
+                  <button type="button" onClick={() => setOpen(false)} className="rounded-full bg-ink-50 px-4 py-2 text-sm font-medium text-ink-950 hover:bg-ink-300">Done</button>
                 </div>
               </div>
             </>

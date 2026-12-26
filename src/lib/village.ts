@@ -1,7 +1,10 @@
 // The picture at the foot of every page: a village at night under a brushstroke sky, painted in code. Every shape
 // is a set of short brushstrokes laid along a direction, the way thick paint is built up. A few things are made of
 // dots instead: the stars, the moon, one hill, some roofs. Seeded, so the picture is the same on every visit.
-import { NIGHT, OPEN_SOURCE, PROPRIETARY } from './colors';
+import { ACCENT, NIGHT } from './colors';
+
+/** OET Yellow: the village's lights (the scene keeps its own night colours; not the licence colour). */
+const YELLOW = '#fbd602';
 
 export const SCENE = { w: 1600, h: 360 };
 
@@ -22,16 +25,19 @@ const f = (n: number) => n.toFixed(1);
 const pick = (pal: string[], r: number, bias = 1) => pal[Math.min(pal.length - 1, Math.floor(r ** bias * pal.length))];
 const circle = (x: number, y: number, r: number) => `M${f(x - r)} ${f(y)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
 
-// Night to dusk violet, then the two accents.
-const SKY = ['#10121f', '#131626', '#191b30', '#1f2234', '#28264a', '#33305f'];
-const FAR = ['#1f2234', '#28264a', '#33305f', '#453a72'];
-const MID = ['#0d0f1b', '#131626', '#1a1b30', '#241f3d'];
-const NEAR = [NIGHT, '#0b0d18', '#0f111d', '#131626'];
-const WARM = ['#dd7f12', OPEN_SOURCE, '#f8b136', '#fbc55c'];
-/** The dotted hill in muted amber, so it sits behind the village instead of pulling the eye. */
+// OET Deep Black night warming to OET Deep Red at dusk, then the warm lights: OET Yellow and OET Red.
+const SKY = ['#121111', '#161414', '#1b1717', '#221a1c', '#2c1b22', '#391d2a'];
+const FAR = ['#221a1c', '#2c1b22', '#391d2a', '#4d1f32'];
+const MID = ['#0e0d0d', '#141313', '#1a1617', '#241a1e'];
+const NEAR = [NIGHT, '#100f0f', '#131212', '#181616'];
+const WARM = ['#f5b800', YELLOW, '#fde45a', '#fff0a0'];
+/** Red light: OET Red and its tints, for the spire, the moon's dots and a few star dots. */
+const RED = ACCENT;
+const DUSK = '#7f1a3f';
+/** The dotted hill in amber with dark dots, after Yayoi Kusama's pumpkins (as on gridlens.org). */
 const MOUND_TONES = ['#7c4710', '#8f5614', '#a2651c', '#b27428'];
-const LAMPS = [OPEN_SOURCE, '#fbc55c', '#fdd98f', '#f2703f'];
-const PALE = '#fdd98f';
+const LAMPS = [YELLOW, '#fde45a', '#fff0a0', '#ff6a4d'];
+const PALE = '#fff0a0';
 
 function mulberry32(seed: number) {
   let a = seed;
@@ -120,7 +126,7 @@ function sky(w: number, h: number, curls: { x: number; y: number; r: number; pul
       }
       return Math.atan2(vy, vx);
     },
-    color: (r) => (r > 0.985 ? '#70427f' : pick(SKY, r / 0.985, 1.5)),
+    color: (r) => (r > 0.985 ? DUSK : pick(SKY, r / 0.985, 1.5)),
   });
   return { fills: [], strokes };
 }
@@ -169,12 +175,12 @@ function tree(w: number, h: number, seed: number): Layer {
     box: [0, 0, w, h], gap: [8, 9], len: [16, 32], width: [3, 4, 5], steps: 4, follow: true,
     inside: (x, y) => { const t = (h - y) / h; return Math.abs(x - cx(t)) < hw(t) ? 1 : 0; },
     dir: (x, y) => -Math.PI / 2 + Math.sin(y / 21 + x / 8 + seed) * 0.75,
-    color: (r) => (r > 0.97 ? '#70427f' : pick(['#06070e', '#0b0d18', '#10121f', '#191b30', '#28264a'], r / 0.97, 1.2)),
+    color: (r) => (r > 0.97 ? DUSK : pick(['#070707', '#0d0c0c', '#121111', '#1b1717', '#2c1b22'], r / 0.97, 1.2)),
   });
-  return { fills: [{ d: `M${f(cx(0))} ${h}${left}${right}Z`, color: '#090b14' }], strokes };
+  return { fills: [{ d: `M${f(cx(0))} ${h}${left}${right}Z`, color: '#0b0a0a' }], strokes };
 }
 
-/** Houses and a church along a slope, with lit windows. Every third roof or so is rose with a pattern of dots. */
+/** Houses and a church along a slope, with lit windows. Every third roof or so is red with a pattern of dots. */
 function village(x0: number, x1: number, ground: (x: number) => number, n: number, seed: number, scale: number): { layer: Layer; windows: Win[] } {
   const rnd = mulberry32(seed);
   const out = collect();
@@ -189,14 +195,14 @@ function village(x0: number, x1: number, ground: (x: number) => number, n: numbe
     const by = ground(cx) + 5 * scale;
     const roof = (8 + rnd() * 8) * scale;
     const l = cx - bw / 2, r = cx + bw / 2, t = by - bh;
-    fills.push({ d: `M${f(l)} ${f(by)}L${f(l)} ${f(t)}L${f(r)} ${f(t)}L${f(r)} ${f(by)}Z`, color: rnd() < 0.5 ? '#0b0d18' : '#10121f' });
+    fills.push({ d: `M${f(l)} ${f(by)}L${f(l)} ${f(t)}L${f(r)} ${f(t)}L${f(r)} ${f(by)}Z`, color: rnd() < 0.5 ? '#0d0c0c' : '#121111' });
     const tip = cx + (rnd() - 0.5) * bw * 0.3;
     const eave = bw / 2 + 2 * scale;
     const dotted = rnd() < 0.34 && i !== church;
     const outline = `M${f(cx - eave)} ${f(t)}L${f(tip)} ${f(t - roof)}L${f(cx + eave)} ${f(t)}`;
-    fills.push({ d: `${outline}Z`, color: dotted ? '#a44f84' : '#1a1b30' });
-    out.add(outline, dotted ? '#f5a9c8' : rnd() < 0.5 ? '#a44f84' : '#70427f', 2 * scale, 1);
-    out.add(`M${f(l)} ${f(t + 1)}L${f(l + (rnd() - 0.5) * 2)} ${f(by)}M${f(r)} ${f(t + 1)}L${f(r + (rnd() - 0.5) * 2)} ${f(by)}`, '#33305f', 1.6 * scale, 0.8);
+    fills.push({ d: `${outline}Z`, color: dotted ? '#9c1430' : '#1f1a1b' });
+    out.add(outline, dotted ? '#ff8797' : rnd() < 0.5 ? '#9c1430' : DUSK, 2 * scale, 1);
+    out.add(`M${f(l)} ${f(t + 1)}L${f(l + (rnd() - 0.5) * 2)} ${f(by)}M${f(r)} ${f(t + 1)}L${f(r + (rnd() - 0.5) * 2)} ${f(by)}`, '#2c2526', 1.6 * scale, 0.8);
     if (dotted) {
       // Three dots along the eaves, two above them.
       for (const [up, count] of [[0.24, 3], [0.56, 2]] as const) {
@@ -214,9 +220,9 @@ function village(x0: number, x1: number, ground: (x: number) => number, n: numbe
     if (i === church) {
       const sx = cx + bw * 0.2, sw = 9 * scale, sh = 30 * scale, top = t - sh;
       const spire = `M${f(sx - sw / 2 - 1.5)} ${f(top)}L${f(sx)} ${f(top - 44 * scale)}L${f(sx + sw / 2 + 1.5)} ${f(top)}`;
-      fills.push({ d: `M${f(sx - sw / 2)} ${f(by)}L${f(sx - sw / 2)} ${f(top)}L${f(sx + sw / 2)} ${f(top)}L${f(sx + sw / 2)} ${f(by)}Z`, color: '#0b0d18' });
-      fills.push({ d: `${spire}Z`, color: '#1a1b30' });
-      out.add(spire, PROPRIETARY, 2 * scale, 0.9);
+      fills.push({ d: `M${f(sx - sw / 2)} ${f(by)}L${f(sx - sw / 2)} ${f(top)}L${f(sx + sw / 2)} ${f(top)}L${f(sx + sw / 2)} ${f(by)}Z`, color: '#0d0c0c' });
+      fills.push({ d: `${spire}Z`, color: '#1f1a1b' });
+      out.add(spire, RED, 2 * scale, 0.9);
       windows.push({ x: sx - 1.6 * scale, y: top + 8 * scale, w: 3.2 * scale, h: 6 * scale, color: PALE, glow: 0 });
     }
   }
@@ -224,7 +230,7 @@ function village(x0: number, x1: number, ground: (x: number) => number, n: numbe
   return { layer: { fills, strokes: out.strokes() }, windows };
 }
 
-/** A star: one dot with two loose rings of smaller dots around it, warm with a few rose ones. */
+/** A star: one dot with two loose rings of smaller dots around it, warm with a few red ones. */
 function star(x: number, y: number, r: number, seed: number, core = true): Star {
   const rnd = mulberry32(seed);
   const dots: Dot[] = core ? [{ x: 0, y: 0, r: r * 0.24, color: PALE }] : [];
@@ -233,13 +239,13 @@ function star(x: number, y: number, r: number, seed: number, core = true): Star 
     for (let k = 0; k < count; k++) {
       const a = turn + (k / count) * TAU + (rnd() - 0.5) * 0.3;
       const d = r * at * (0.92 + rnd() * 0.16);
-      dots.push({ x: d * Math.cos(a), y: d * Math.sin(a), r: r * size * (0.75 + rnd() * 0.5), color: rnd() < 0.22 ? PROPRIETARY : pick(WARM, rnd()) });
+      dots.push({ x: d * Math.cos(a), y: d * Math.sin(a), r: r * size * (0.75 + rnd() * 0.5), color: rnd() < 0.22 ? RED : pick(WARM, rnd()) });
     }
   }
   return { x, y, r, dots };
 }
 
-/** The moon: a pale disc with rose polka dots. */
+/** The moon: a pale yellow disc with OET red polka dots. */
 function moon(x: number, y: number, r: number): Fill[] {
   let dots = '';
   const step = r * 0.5;
@@ -250,13 +256,13 @@ function moon(x: number, y: number, r: number): Fill[] {
       if (Math.hypot(dx, dy) + size < r - 1.5) dots += circle(x + dx, y + dy, size);
     }
   }
-  return [{ d: circle(x, y, r), color: '#fbc55c' }, { d: dots, color: PROPRIETARY }];
+  return [{ d: circle(x, y, r), color: '#fde45a' }, { d: dots, color: RED }];
 }
 
 const MOON = { x: 905, y: 84, r: 30 };
 const STARS: [number, number, number][] = [[120, 78, 20], [318, 118, 13], [522, 62, 23], [662, 122, 12], [1150, 66, 19], [1318, 118, 14], [1478, 70, 22], [770, 50, 12], [1262, 44, 10]];
 const TREES = [{ x: 86, y: 100, w: 70, h: 260 }, { x: 150, y: 166, w: 48, h: 190 }, { x: 1418, y: 126, w: 62, h: 234 }, { x: 742, y: 196, w: 38, h: 150 }];
-/** The one hill covered in dots: a yellow-orange mound behind the village. */
+/** The one hill covered in dots: an amber mound behind the village. */
 const MOUND = { x: 1040, w: 175, h: 112 };
 
 export function buildVillage() {
@@ -272,12 +278,12 @@ export function buildVillage() {
   return {
     sky: sky(w, 250, [{ ...MOON, r: 70, pull: 1.6 }, { x: 522, y: 62, r: 60, pull: -1.3 }, { x: 1478, y: 70, r: 60, pull: 1.2 }], 5),
     moon: moon(MOON.x, MOON.y, MOON.r),
-    far: hill(w, h, far, FAR, '#1b1d33', 21),
+    far: hill(w, h, far, FAR, '#1f1819', 21),
     mound: hill(w, h, mound, MOUND_TONES, '#93591a', 27, (x) => mid(x) + 8),
     moundDots: hillDots(mound, MOUND.x - 2.2 * MOUND.w, MOUND.x + 2.2 * MOUND.w, (x) => mid(x) + 4, bump),
     village: houses.layer,
     windows: houses.windows.map((win) => (hidden(win.x) ? { ...win, glow: 0 } : win)),
-    mid: hill(w, h, mid, MID, '#0f111d', 23),
+    mid: hill(w, h, mid, MID, '#100f0f', 23),
     trees: TREES.map((t, i) => ({ ...t, layer: tree(t.w, t.h, 31 + i) })),
     near: hill(w, h, near, NEAR, NIGHT, 25),
     stars: [...STARS.map(([x, y, r], i) => star(x, y, r, 60 + i)), star(MOON.x, MOON.y, MOON.r * 1.9, 80, false)],

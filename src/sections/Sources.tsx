@@ -106,8 +106,8 @@ export default function Sources({ tool }: { tool?: string }) {
               </div>
             </dl>
             <p className="mt-3 flex flex-wrap gap-x-7 text-sm">
-              <a href={source.link} target="_blank" rel="noreferrer" className={LINK}>
-                Source: {host(source.link)}<ArrowUpRight size={14} className="text-ink-400" aria-hidden="true" />
+              <a href={source.link} target="_blank" rel="noreferrer" className="source-link min-h-11">
+                Source: {host(source.link)}<ArrowUpRight size={14} aria-hidden="true" />
               </a>
               <Link href={projectHref(r.project_id)} className={LINK}>
                 Open in the projects table<ArrowRight size={14} className="text-ink-400" aria-hidden="true" />

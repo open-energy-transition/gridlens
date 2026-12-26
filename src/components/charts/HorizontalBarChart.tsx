@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { colorFor } from '../../lib/colors';
 import { Link } from '../../lib/router';
 import { countRows } from '../../lib/dots';
@@ -24,10 +24,12 @@ interface HorizontalBarChartProps {
   ranked?: boolean;
   /** Optional element before each name, e.g. a logo. */
   icon?: (name: string) => ReactNode;
-  /** Optional split of each row into parts (adding up to its count), drawn left to right, e.g. by sector: solid and lighter dots. */
-  segmentsOf?: (name: string) => { label: string; count: number; color: string; opacity?: number }[];
+  /** Optional split of each row into parts (adding up to its count), drawn left to right, e.g. by sector: solid and faded dots. */
+  segmentsOf?: (name: string) => { label: string; count: number; color: string; opacity?: number; faded?: boolean }[];
   /** Labels with arrows above the first row's two ends, naming its first and last part (wide screens). */
   caption?: { start: string; end: string };
+  /** Told the dot spacing whenever it changes (other charts can match it). */
+  onPitch?: (pitch: number) => void;
 }
 
 /**
@@ -35,12 +37,14 @@ interface HorizontalBarChartProps {
  * number, named above the rows. On wide screens the name sits left of the dots, as in a leaderboard; on phones the
  * name is above its dots so long names are never cut off.
  */
-export default function HorizontalBarChart({ data, colorIndex = 0, badge, colorOf, hrefOf, unit = '', one = 'project', label = '', ranked = false, icon, segmentsOf, caption }: HorizontalBarChartProps) {
+export default function HorizontalBarChart({ data, colorIndex = 0, badge, colorOf, hrefOf, unit = '', one = 'project', label = '', ranked = false, icon, segmentsOf, caption, onPitch }: HorizontalBarChartProps) {
   const fill = colorFor(colorIndex);
   const max = Math.max(1, ...data.map((d) => d.count));
   const [track, width] = useWidth<HTMLDivElement>();
   const [list, fillIn] = useFillIn<HTMLOListElement>();
   const layout = width ? countRows(max, width) : null;
+  const pitch = layout?.pitch ?? 0;
+  useEffect(() => { if (pitch) onPitch?.(pitch); }, [pitch, onPitch]);
   const tip = (d: { name: string; count: number }) =>
     `${d.name}: ${d.count} ${unit}${segmentsOf ? ` (${segmentsOf(d.name).filter((s) => s.count).map((s) => `${s.label} ${s.count}`).join(', ')})` : ''}`.trim();
   return (

@@ -1,5 +1,8 @@
 import { useMemo } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ExternalLink } from 'lucide-react';
+import { Link, slug } from '../../lib/router';
+import ToolLogo from '../common/ToolLogo';
+import { projectDate } from '../../lib/dates';
 import type { CatalogueRecord } from '../../types';
 import { safe } from '../../lib/filters';
 import EmptyState from '../common/EmptyState';
@@ -103,6 +106,38 @@ function OrgList({ orgs }: { orgs: CatalogueRecord['organizations'] }) {
   );
 }
 
+/** Sort orders offered on phones (no column headers to tap there). */
+const PHONE_SORTS: [string, 'asc' | 'desc', string][] = [
+  ['tool_name', 'asc', 'Tool (A–Z)'],
+  ['country_label', 'asc', 'Country (A–Z)'],
+  ['institution_name', 'asc', 'Institution (A–Z)'],
+  ['impact', 'asc', 'Impact (highest first)'],
+  ['decision_type', 'asc', 'Grid decision (A–Z)'],
+];
+
+/** One project as a stacked card (phones): who, which tool, where and when, what for, and its source. */
+function ProjectCard({ r }: { r: CatalogueRecord }) {
+  const src = r.sources.find((s) => s.link.trim() === safe(r.source_link).trim());
+  const link = src ? sourceHref(src) : normalizeLink(safe(r.source_link));
+  const who = r.organizations.length ? r.organizations.map((o) => o.name).join(', ') : safe(r.institution_name);
+  return (
+    <li className="py-3">
+      <p className="text-sm text-ink-50">{who || '—'}</p>
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-400">
+        <Link href={`/tools/${slug(r.tool_name)}`} className="inline-flex items-center gap-1.5 rounded-full border border-ink-700 py-0.5 pl-1 pr-2.5 text-ink-200 hover:border-ink-500">
+          <ToolLogo name={r.tool_name} size={16} />{r.tool_name}
+        </Link>
+        <span>{[r.country_label || r.countries.join(', '), projectDate(r)].filter(Boolean).join(' · ')}</span>
+      </p>
+      <p className="mt-1 text-xs text-ink-500">{cellText(r, 'decision_type')} · {cellText(r, 'impact')}</p>
+      <p className="mt-1.5 flex items-center gap-4 text-xs">
+        {link ? <a href={link} target="_blank" rel="noreferrer" className="source-link">{src?.archive ? 'Archived copy' : 'Source'} <ExternalLink size={12} /></a> : <span className="text-ink-500">No source link</span>}
+        <a href={correctionUrl(r.project_id, safe(r.project_title))} target="_blank" rel="noreferrer" className="text-ink-500 hover:text-ink-300">Report error</a>
+      </p>
+    </li>
+  );
+}
+
 export default function DataTable({ records }: DataTableProps) {
   // Columns, sort and page are kept in the URL, so a shared link opens the same table view.
   const [colsParam, setColsParam] = useUrlState('cols', DEFAULT_COLUMNS.join(','));
@@ -162,10 +197,7 @@ export default function DataTable({ records }: DataTableProps) {
     return <EmptyState />;
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
-        {ALL_COLUMN_KEYS.map((key) => {
+  const chips = ALL_COLUMN_KEYS.map((key) => {
           const active = columns.includes(key);
           return (
             <button
@@ -182,10 +214,36 @@ export default function DataTable({ records }: DataTableProps) {
               {COLUMN_LABELS[key]}
             </button>
           );
-        })}
+        });
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Phones: the column picker folds into one closed disclosure (it was 20 chips before the first row). */}
+      <details className="group md:hidden">
+        <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-ink-700 px-3.5 text-xs text-ink-200 [&::-webkit-details-marker]:hidden">
+          Columns ({columns.length}) <ChevronDown size={14} className="transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <p className="mt-2 text-xs text-ink-500">For the download and wider screens; the list below shows the essentials.</p>
+        <div className="mt-2 flex flex-wrap gap-2">{chips}</div>
+      </details>
+      <div className="hidden flex-wrap gap-2 md:flex">{chips}</div>
+
+      {/* Phones: one stacked card per project (the table showed two columns and scrolled sideways). */}
+      <div className="md:hidden">
+        <label className="flex items-center gap-2 text-xs text-ink-400">
+          Sort
+          <select value={`${sortKey}:${sortDir}`} onChange={(e) => { const [k, d] = e.target.value.split(':'); setSort(k, d as 'asc' | 'desc'); setPage(0); }}
+            className="h-9 min-w-0 flex-1 rounded-full border border-ink-700 bg-ink-900/60 px-3 text-sm text-ink-100 outline-none focus:border-ink-50">
+            {PHONE_SORTS.map(([k, d, label]) => <option key={`${k}:${d}`} value={`${k}:${d}`}>{label}</option>)}
+            {!PHONE_SORTS.some(([k, d]) => k === sortKey && d === sortDir) && <option value={`${sortKey}:${sortDir}`}>{COLUMN_LABELS[sortKey] ?? sortKey} ({sortDir === 'asc' ? 'A–Z' : 'Z–A'})</option>}
+          </select>
+        </label>
+        <ul className="mt-3 divide-y divide-ink-800 border-y border-ink-800">
+          {pageRows.map((r, i) => <ProjectCard key={`${r.project_id}-${i}`} r={r} />)}
+        </ul>
       </div>
 
-      <div className="overflow-x-auto border-y border-ink-800">
+      <div className="hidden overflow-x-auto border-y border-ink-800 md:block">
         <table className="min-w-full divide-y divide-ink-800 text-sm">
           <thead>
             <tr>
@@ -221,7 +279,7 @@ export default function DataTable({ records }: DataTableProps) {
                             href={link}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-brand-400 hover:text-brand-300"
+                            className="source-link"
                           >
                             {src?.archive ? 'Archived copy' : 'Link'} <ExternalLink size={12} />
                           </a>
@@ -269,7 +327,7 @@ export default function DataTable({ records }: DataTableProps) {
                           r.sources.map((s, j) => (
                             <span key={j} className={j > 0 ? 'block mt-1' : ''}>
                               {s.link ? (
-                                <a href={sourceHref(s)} target="_blank" rel="noreferrer" className="text-brand-400 hover:text-brand-300 underline">
+                                <a href={sourceHref(s)} target="_blank" rel="noreferrer" className="text-ink-50 underline decoration-ink-500 underline-offset-2 hover:decoration-brand-500">
                                   {s.title || s.link}
                                 </a>
                               ) : (

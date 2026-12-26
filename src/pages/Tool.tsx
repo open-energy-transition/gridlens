@@ -5,6 +5,7 @@ import { useChart } from '../lib/chartFilters';
 import { valuesOf } from '../lib/multi';
 import type { Filters } from '../types';
 import { dateKey, formatDate } from '../lib/dates';
+import { periodLabel } from '../lib/filters';
 import { filtersToSearch } from '../lib/filterParams';
 import { decisionOf, DECISION_INFO, OTHER_DECISION, organizationDirectory, projectsPerYear, serviceProviders } from '../lib/insights';
 import { CONTRIBUTORS, contributorsInWindow, type Metric } from '../lib/contributors';
@@ -20,6 +21,7 @@ import HorizontalBarChart from '../components/charts/HorizontalBarChart';
 import WorldMap from '../components/charts/WorldMap';
 import YearBars from '../components/charts/YearBars';
 import ChartCard from '../components/chart/ChartCard';
+import { CardHeading } from '../lib/headingLevel';
 import LicenseBadge from '../components/common/LicenseBadge';
 import CoverageBadge from '../components/common/CoverageBadge';
 import { nextStep, toolCoverage } from '../lib/coverage';
@@ -60,13 +62,13 @@ function Section({ id, name, title, note, years = true, ignore = [], actions, cl
 
 function Headline({ name }: { name: string }) {
   const info = toolInfo(name)!;
-  const { records, catalogue } = useToolRecords('tool', name);
+  const { records, catalogue, filters } = useToolRecords('tool', name);
   const total = useMemo(() => catalogue.filter((r) => r.tool_name === name).length, [catalogue, name]);
   const orgs = useMemo(() => organizationDirectory(records).filter((o) => o.name !== info.vendor), [records, info.vendor]);
   const countries = new Set(records.flatMap((r) => r.countries)).size;
   return (
     <ChartCard id="tool" plain years ignore={TOOL_IGNORE} scope={(r) => r.tool_name === name}
-      description={records.length === total ? undefined : `${records.length.toLocaleString('en')} of ${total.toLocaleString('en')} projects match the filters.`}>
+      description={records.length === total ? undefined : `${records.length.toLocaleString('en')} of ${total.toLocaleString('en')} projects match the filters (${periodLabel(filters.period)}).`}>
       <dl className="card grid grid-cols-2 gap-6 sm:grid-cols-4">
         {[
           [records.length, 'projects'],
@@ -162,7 +164,7 @@ function UsersSection({ name }: { name: string }) {
               </li>
             ))}
           </ul>
-          <Link href={`/organizations?tool=${encodeURIComponent(name)}`} className="mt-3 inline-block text-sm text-brand-300 hover:text-brand-200">All {orgs.length} organizations</Link>
+          <Link href={`/organizations?tool=${encodeURIComponent(name)}`} className="mt-3 inline-block text-sm text-ink-50 underline decoration-ink-500 underline-offset-2 hover:decoration-brand-500">All {orgs.length} organizations</Link>
         </>
       ) : <EmptyState />}
     </Section>
@@ -181,7 +183,7 @@ function DecisionsSection({ name }: { name: string }) {
   return (
     <Section name={name} id="tool-decisions" title="Real grid decisions" note="Used or commissioned by a grid operator, utility, regulator or ministry.">
       {notable.length ? <ul className="-my-4 divide-y divide-ink-800/80">{notable.map((r) => <ProjectRow key={r.project_id} r={r} />)}</ul> : <EmptyState title="None documented for these filters" />}
-      <Link href={`/projects${filtersToSearch({ ...filters, toolName: name })}`} className="mt-3 inline-block text-sm text-brand-300 hover:text-brand-200">All {name} projects</Link>
+      <Link href={`/projects${filtersToSearch({ ...filters, toolName: name })}`} className="mt-3 inline-block text-sm text-ink-50 underline decoration-ink-500 underline-offset-2 hover:decoration-brand-500">All {name} projects</Link>
     </Section>
   );
 }
@@ -253,14 +255,14 @@ function ToolProfile({ name }: { name: string }) {
                 Next level: {next}.{' '}
                 {/* A vendor's own tool is never funded or reviewed by the vendor; readers are invited to review it instead. */}
                 {open
-                  ? <Link href="/about/fund" className="whitespace-nowrap text-ink-300 underline decoration-ink-600 underline-offset-4 hover:text-ink-50">Fund coverage</Link>
+                  ? <Link href="/about/support" className="whitespace-nowrap text-ink-300 underline decoration-ink-600 underline-offset-4 hover:text-ink-50">{coverage.level === 'gold' && !coverage.stale ? 'Fund this review' : 'Fund this search'} →</Link>
                   : <a href="https://github.com/open-energy-transition/gridlens/issues/new?template=verify_coverage.yml" target="_blank" rel="noreferrer" className="whitespace-nowrap text-ink-300 underline decoration-ink-600 underline-offset-4 hover:text-ink-50">Review this tool</a>}
               </p>
             )}
             {coverage.funding.length > 0 && <p className="mt-1 text-xs text-ink-500">Coverage work funded by {coverage.funding.map((f) => `${f.funder} (${f.year})`).join(', ')}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={info.url} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ink-50 px-4 text-sm font-medium text-ink-950 hover:bg-white">
+            <a href={info.url} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ink-50 px-4 text-sm font-medium text-ink-950 hover:bg-ink-300">
               Website <ArrowUpRight size={15} />
             </a>
             {gh && (
@@ -275,6 +277,8 @@ function ToolProfile({ name }: { name: string }) {
 
       <Headline name={name} />
       {/* Two columns on wide screens; cards in a row share one height. */}
+      {/* No section headings on this page, so card titles are the h2s under the tool's h1. */}
+      <CardHeading.Provider value="h2">
       <div className="mt-6 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
         <section id="tool-sources" className="scroll-mt-20 lg:col-span-2"><Sources tool={name} /></section>
         <WhereSection name={name} />
@@ -285,6 +289,7 @@ function ToolProfile({ name }: { name: string }) {
         {gh ? <BuildersSection name={name} /> : null}
         <ProvidersSection name={name} wide={!gh} />
       </div>
+      </CardHeading.Provider>
     </div>
   );
 }
@@ -295,7 +300,7 @@ export default function Tool({ tool }: { tool?: string }) {
     return (
       <div className="pt-16">
         <p className="text-ink-300">No tool called “{tool}” is tracked.</p>
-        <Link href="/" className="mt-4 inline-block text-brand-300">Back to the overview</Link>
+        <Link href="/" className="mt-4 inline-block text-ink-50 underline decoration-ink-500 underline-offset-2">Back to the overview</Link>
       </div>
     );
   }

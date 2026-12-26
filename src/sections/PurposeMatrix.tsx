@@ -3,7 +3,7 @@ import { useChart } from '../lib/chartFilters';
 import { DECISION_INFO, OTHER_DECISION, purposeMatrix } from '../lib/insights';
 import { Link, navigate, slug } from '../lib/router';
 import { isOpenSource } from '../lib/tools';
-import { CHART_TICK, NIGHT, OPEN_SOURCE, PAPER, PROPRIETARY, UNKNOWN } from '../lib/colors';
+import { CHART_TICK, INK, OPEN_SOURCE, PAGE, PROPRIETARY, UNKNOWN } from '../lib/colors';
 import { LicenceLegend } from '../components/common/AdoptionRanking';
 import ChartCard from '../components/chart/ChartCard';
 import Segmented from '../components/chart/Segmented';
@@ -49,7 +49,7 @@ export default function PurposeMatrix() {
                     <span tabIndex={0} className="cursor-help underline decoration-ink-600 decoration-dotted underline-offset-4 outline-none group-hover:text-ink-50 focus:text-ink-50">
                       {DECISION_INFO[d]?.short ?? d}
                     </span>
-                    <span role="tooltip" className={`pointer-events-none absolute top-full z-20 mt-1 w-56 border border-ink-700 bg-ink-950 px-3 py-2 text-left text-xs font-normal leading-relaxed text-ink-200 opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 ${ci >= m.decisions.length - 2 ? 'right-0' : 'left-0'}`}>
+                    <span role="tooltip" className={`pointer-events-none absolute top-full z-20 popover mt-1 w-56 bg-ink-950 px-3 py-2 text-left text-xs font-normal leading-relaxed text-ink-200 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 ${ci >= m.decisions.length - 2 ? 'right-0' : 'left-0'}`}>
                       {DECISION_INFO[d]?.description}
                     </span>
                   </th>
@@ -82,7 +82,7 @@ export default function PurposeMatrix() {
                             <span className="rounded-full" style={{
                               width: size, height: size,
                               background: !c ? UNKNOWN : unknown ? CHART_TICK : isOpenSource(row.tool) ? OPEN_SOURCE : PROPRIETARY,
-                              boxShadow: here && c ? `0 0 0 2px ${NIGHT}, 0 0 0 3.5px ${PAPER}` : undefined,
+                              boxShadow: here && c ? `0 0 0 2px ${PAGE}, 0 0 0 3.5px ${INK}` : undefined,
                             }} />
                           </span>
                           <span className={`tabular text-xs ${here ? 'text-ink-50' : unknown ? 'text-ink-400' : 'text-ink-200'}`}>{label}</span>

@@ -1,20 +1,78 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, Menu, Search, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Menu, Search, X } from 'lucide-react';
 import { Link, PAGES, SECTIONS, slug, type Route } from '../../lib/router';
-import { TOOLS } from '../../lib/tools';
+import { catalogueUpdated, TOOLS } from '../../lib/tools';
+import { formatDate } from '../../lib/dates';
 import ToolLogo from '../common/ToolLogo';
 import GitHubIcon from '../common/GitHubIcon';
 import AskBox from '../common/AskBox';
-import { OPEN_SOURCE, PROPRIETARY } from '../../lib/colors';
+import { OPEN_SOURCE, PROPRIETARY, swatch } from '../../lib/colors';
 import VillageNight from '../common/VillageNight';
 
 const REPO = 'https://github.com/open-energy-transition/gridlens';
 export const SUGGEST_URL = `${REPO}/issues/new/choose`;
 
+/** Footer link columns; `file`: a static file in public/, loaded outside the router. */
+const FOOTER_COLUMNS: { title: string; links: { label: string; href: string; file?: boolean }[] }[] = [
+  { title: 'Explore', links: [
+    { label: 'Overview', href: '/' },
+    { label: 'Tools', href: '/#purpose' },
+    { label: 'Projects & data', href: '/projects' },
+    { label: 'Organizations', href: '/organizations' },
+    { label: 'Ask GridLens', href: '/ask' },
+  ] },
+  { title: 'About', links: [
+    { label: 'Methodology', href: '/about' },
+    { label: 'Coverage levels', href: '/about#coverage' },
+    { label: 'Support GridLens', href: '/about/support' },
+    { label: 'Changelog', href: '/about/changelog' },
+    { label: 'Brand kit', href: '/about/brand' },
+  ] },
+  { title: 'Data & code', links: [
+    { label: 'Download data', href: '/projects' },
+    { label: 'Data files', href: `${REPO}/tree/main/data` },
+    { label: 'GitHub', href: REPO },
+    { label: 'llms.txt', href: '/llms.txt', file: true },
+  ] },
+  { title: 'Contact', links: [
+    { label: 'Contact', href: '/about/contact' },
+    { label: 'Email us', href: 'mailto:info@openenergytransition.org' },
+    { label: 'Suggest an edit', href: SUGGEST_URL },
+    { label: 'OET website', href: 'https://openenergytransition.org/' },
+  ] },
+];
+const THIS_YEAR = new Date().getFullYear();
+const FOOT_LINK = 'inline-flex min-h-11 items-center gap-1 text-ink-300 transition-colors hover:text-ink-50 md:min-h-9';
+
 /** A prefilled data-correction issue for one project. */
 export function correctionUrl(projectId: string, title: string): string {
   const entry = `${title} (${projectId}), https://gridlens.org/projects?q=${encodeURIComponent(projectId)}`;
   return `${REPO}/issues/new?template=data_correction.yml&entry=${encodeURIComponent(entry)}`;
+}
+
+/** Whether the page is scrolled at all: the header bar then shows its hairline edge. */
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const check = () => setScrolled(window.scrollY > 2);
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    return () => window.removeEventListener('scroll', check);
+  }, []);
+  return scrolled;
+}
+
+/** Whether the overview's own Ask box is on screen; the header box then stays hidden (one Ask box at a time). */
+function useHeroAskVisible(page: string) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = document.querySelector('[data-hero-ask]');
+    if (!el) { setVisible(false); return; }
+    const seen = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: '-56px 0px 0px 0px' });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [page]);
+  return visible;
 }
 
 function useCurrentSection(enabled: boolean) {
@@ -42,13 +100,24 @@ const TOP = [
 const ABOUT = PAGES.filter((p) => p.path.startsWith('/about'));
 const SORTED_TOOLS = [...TOOLS].sort((a, b) => Number(b.license === 'open_source') - Number(a.license === 'open_source') || a.name.localeCompare(b.name));
 
+/** A phone-menu link; the page you are on gets the red dot the desktop side nav uses. */
+function MenuLink({ href, active, onClick, children }: { href: string; active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <Link href={href} onClick={onClick} aria-current={active ? 'page' : undefined}
+      className={`flex items-center gap-2.5 px-3 py-2.5 text-base ${active ? 'text-ink-50' : 'text-ink-300'}`}>
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${active ? 'bg-brand-500' : 'bg-transparent'}`} aria-hidden="true" />
+      {children}
+    </Link>
+  );
+}
+
 function ToolItems({ onPick }: { onPick?: () => void }) {
   return (
     <>
       {(['open_source', 'proprietary'] as const).map((lic) => (
         <div key={lic}>
           <p className="flex items-center gap-2 px-2 pb-1 pt-2 text-xs text-ink-400">
-            <span className="h-2 w-2 rounded-full" style={{ background: lic === 'open_source' ? OPEN_SOURCE : PROPRIETARY }} aria-hidden="true" />
+            <span className="h-2 w-2 rounded-full" style={swatch(lic === 'open_source' ? OPEN_SOURCE : PROPRIETARY)} aria-hidden="true" />
             {lic === 'open_source' ? 'Open source' : 'Proprietary'}
           </p>
           <ul className="grid grid-cols-2 gap-0.5">
@@ -86,7 +155,7 @@ function Dropdown({ label, active, children, width = 'w-56' }: { label: string; 
         {label}<ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className={`absolute left-0 top-full z-40 mt-2 ${width} rounded-lg border border-ink-700 bg-ink-950 p-2 shadow-2xl shadow-black/60`}>
+        <div className={`popover absolute left-0 top-full z-40 mt-2 ${width} rounded-lg bg-ink-950 p-2`}>
           {children(() => setOpen(false))}
         </div>
       )}
@@ -107,16 +176,30 @@ export default function Shell({ route, children }: { route: Route; children: Rea
   const [menu, setMenu] = useState(false);
   const isOverview = route.page === '/';
   const current = useCurrentSection(isOverview);
+  const scrolled = useScrolled();
+  const heroAsk = useHeroAskVisible(route.page);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const updated = catalogueUpdated();
+  const lockup = '/brand/gridlens-lockup-dark.svg';
 
   useEffect(() => { document.body.style.overflow = menu ? 'hidden' : ''; }, [menu]);
+  // Escape closes the phone menu and gives the focus back to its button.
+  useEffect(() => {
+    if (!menu) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(false); menuButton.current?.focus(); } };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [menu]);
 
   return (
     <div className="min-h-screen overflow-x-clip">
-      <header className="sticky top-0 z-30 border-b border-ink-800/70 bg-ink-950/80 backdrop-blur-md">
+      <a href="#main" className="skip-link" onClick={(e) => { e.preventDefault(); const m = document.getElementById('main'); m?.focus({ preventScroll: true }); m?.scrollIntoView(); }}>Skip to content</a>
+      {/* Opaque, no blur: Safari 26 extends this bar's colour under its own top toolbar (see .site-header in index.css). */}
+      <header className="site-header sticky top-0 z-30" data-scrolled={scrolled || undefined}>
         <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-4 px-4 md:px-6">
-          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="GridLens home">
-            <img src="/brand/gridlens-dots.svg" alt="" className="h-7 w-7" />
-            <span className="font-display text-[1.35rem] font-medium tracking-tight text-ink-50">GridLens</span>
+          {/* The lockup from the brand kit (outlined Newsreader, cap height centred on the icon); the OET credit is in the footer. */}
+          <Link href="/" className="flex shrink-0 items-center" aria-label="GridLens home">
+            <img src={lockup} alt="GridLens" width={126} height={30} className="h-[30px] w-auto" />
           </Link>
           <nav aria-label="Pages" className="ml-4 hidden items-center gap-1 lg:flex">
             <Link href="/" className={navClass(route.page === '/')}>Overview</Link>
@@ -135,10 +218,10 @@ export default function Shell({ route, children }: { route: Route; children: Rea
             </Dropdown>
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            {route.page !== '/ask' && <AskBox variant="header" />}
+            {route.page !== '/ask' && !heroAsk && <AskBox variant="header" />}
             {route.page !== '/ask' && (
               <Link href="/ask" aria-label="Ask GridLens a question"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-ink-300 hover:bg-ink-900 hover:text-ink-100 md:hidden">
+                className="flex h-9 w-9 items-center justify-center rounded-full text-ink-300 hover:bg-ink-950 hover:text-ink-100 md:hidden">
                 <Search size={18} />
               </Link>
             )}
@@ -151,11 +234,11 @@ export default function Shell({ route, children }: { route: Route; children: Rea
               Suggest an edit
             </a>
             <a href={REPO} target="_blank" rel="noreferrer" aria-label="GridLens on GitHub"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ink-400 hover:bg-ink-900 hover:text-ink-100">
+              className="flex h-9 w-9 items-center justify-center rounded-full text-ink-400 hover:bg-ink-950 hover:text-ink-100">
               <GitHubIcon size={18} />
             </a>
-            <button type="button" onClick={() => setMenu(true)} aria-label="Open menu"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ink-300 hover:bg-ink-900 lg:hidden">
+            <button ref={menuButton} type="button" onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu} aria-controls="site-menu"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-ink-300 hover:bg-ink-950 lg:hidden">
               <Menu size={20} />
             </button>
           </div>
@@ -163,27 +246,29 @@ export default function Shell({ route, children }: { route: Route; children: Rea
       </header>
 
       {menu && (
-        <div className="fixed inset-0 z-40 bg-ink-950/95 backdrop-blur lg:hidden" role="dialog" aria-label="Menu">
+        <div id="site-menu" className="fixed inset-0 z-40 bg-page pt-[env(safe-area-inset-top)] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="flex h-14 items-center justify-between px-4">
-            <span className="font-display text-[1.35rem] text-ink-50">GridLens</span>
-            <button type="button" onClick={() => setMenu(false)} aria-label="Close menu"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ink-300 hover:bg-ink-900">
+            <img src={lockup} alt="GridLens" width={126} height={30} className="h-[30px] w-auto" />
+            <button type="button" autoFocus onClick={() => { setMenu(false); menuButton.current?.focus(); }} aria-label="Close menu"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-ink-300 hover:bg-ink-950">
               <X size={20} />
             </button>
           </div>
           <nav aria-label="Pages" className="h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-2">
-            <ul className="space-y-1">
+            {/* Section labels: small red capitals over a hairline, clearly not links. */}
+            <p className="mt-2 flex items-center gap-3 px-3 pt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-600">Pages</p>
+            <ul className="mt-1 space-y-1">
               {[...TOP, { path: '/ask', label: 'Ask GridLens' }].map((p) => (
-                <li key={p.path}><Link href={p.path} onClick={() => setMenu(false)} className={`block px-3 py-2.5 text-base ${route.page === p.path ? 'text-ink-50' : 'text-ink-300'}`}>{p.label}</Link></li>
+                <li key={p.path}><MenuLink href={p.path} active={route.page === p.path} onClick={() => setMenu(false)}>{p.label}</MenuLink></li>
               ))}
             </ul>
-            <p className="font-display mt-6 px-3 text-lg text-ink-50">About</p>
+            <p className="mt-6 flex items-center gap-3 border-t border-ink-700 px-3 pt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-600">About</p>
             <ul className="mt-1 space-y-1">
               {ABOUT.map((p) => (
-                <li key={p.path}><Link href={p.path} onClick={() => setMenu(false)} className={`block px-3 py-2.5 text-base ${route.page === p.path ? 'text-ink-50' : 'text-ink-300'}`}>{p.label}</Link></li>
+                <li key={p.path}><MenuLink href={p.path} active={route.page === p.path} onClick={() => setMenu(false)}>{p.label}</MenuLink></li>
               ))}
             </ul>
-            <p className="font-display mt-6 px-3 text-lg text-ink-50">Tools</p>
+            <p className="mt-6 flex items-center gap-3 border-t border-ink-700 px-3 pt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-600">Tools</p>
             <ToolItems onPick={() => setMenu(false)} />
             <a href={SUGGEST_URL} target="_blank" rel="noreferrer" className="mt-6 block rounded-full border border-ink-700 px-4 py-2.5 text-center text-ink-200">
               Suggest an edit
@@ -213,33 +298,60 @@ export default function Shell({ route, children }: { route: Route; children: Rea
             </ul>
           </aside>
         )}
-        <main className="min-w-0 flex-1 pb-20">{children}</main>
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 pb-6 sm:pb-8 outline-none">{children}</main>
       </div>
 
-      <footer>
+      {/* The closing picture stays a night scene as its own band (no fade over it); the footer sits in the same dark band. */}
+      <footer className="night">
         <VillageNight />
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 pb-6 pt-2 text-sm text-ink-400 md:flex-row md:items-center md:gap-4 md:px-6">
-          <a href="https://openenergytransition.org/" target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2.5 hover:text-ink-200">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink-50 p-1">
-              <img src="/brand/oet-mark-only.svg" alt="" className="h-full w-full object-contain" />
-            </span>
-            Built and maintained by Open Energy Transition
-          </a>
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-5 md:ml-auto [&_a]:flex [&_a]:min-h-11 [&_a]:items-center [&_a]:hover:text-ink-200">
-            <Link href="/about">Methodology</Link>
-            <Link href="/about/changelog">Changelog</Link>
-            <Link href="/projects">Download data</Link>
-            <Link href="/about/fund">Fund coverage</Link>
-            <Link href="/about/contact">Contact</Link>
-            <a href="https://www.openenergytransition.org/imprint" target="_blank" rel="noreferrer">Imprint</a>
-            <a href={REPO} target="_blank" rel="noreferrer">GitHub</a>
-          </nav>
-        </div>
-        <p className="mx-auto max-w-[1440px] px-4 pb-8 text-xs text-ink-500 md:px-6">
-          No cookies, no tracking. Product names and logos are trademarks of their owners, used only to identify the tools;
-          GridLens is independent and not endorsed by any vendor.{' '}
-          <Link href="/about/legal" className="inline-flex min-h-11 items-center underline decoration-ink-700 underline-offset-2 hover:text-ink-300 md:min-h-6">Legal &amp; privacy</Link>
-        </p>
+        <div className="night-band"><div className="mx-auto max-w-[1440px] px-4 pb-8 pt-4 text-sm text-ink-400 md:px-6 md:pb-10">
+          {/* Top row: what GridLens is, and who makes it. */}
+          <div className="flex flex-col gap-5 border-b border-ink-800 pb-7 md:flex-row md:items-end md:justify-between md:gap-10">
+            <div className="max-w-md">
+              <Link href="/" aria-label="GridLens home" className="inline-flex"><img src="/brand/gridlens-lockup-dark.svg" alt="GridLens" width={126} height={30} className="h-[30px] w-auto" /></Link>
+              <p className="mt-3 leading-relaxed text-ink-400">Public evidence of the energy system models used by grid operators, utilities, regulators, consultancies and researchers.</p>
+            </div>
+            {/* One optical centre line: the text trimmed to cap height (leading 1) and the logo box centred on it. */}
+            <a href="https://openenergytransition.org/" target="_blank" rel="noreferrer" className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3.5 gap-y-3 text-[21px] leading-none hover:text-ink-200">
+              <span className="trim-sans">Built and maintained by</span>
+              <img src="/brand/oet_fullname_white.svg" alt="Open Energy Transition" width={130} height={30} className="h-[30px] w-auto" />
+            </a>
+          </div>
+          {/* Link columns: 2 × 2 on phones, 4 across from md. */}
+          <div className="grid grid-cols-2 gap-x-6 gap-y-6 py-7 md:grid-cols-4">
+            {FOOTER_COLUMNS.map((col) => (
+              <nav key={col.title} aria-labelledby={`footer-${slug(col.title)}`}>
+                <h2 id={`footer-${slug(col.title)}`} className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-500">{col.title}</h2>
+                <ul className="mt-1.5">
+                  {col.links.map((l) => (
+                    <li key={l.label}>
+                      {l.href.startsWith('/') && !l.file
+                        ? <Link href={l.href} className={FOOT_LINK}>{l.label}</Link>
+                        : <a href={l.href} className={FOOT_LINK} {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}>
+                            {l.label}{l.href.startsWith('http') && <ArrowUpRight size={13} className="shrink-0 text-ink-600" aria-hidden="true" />}
+                          </a>}
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
+          {/* Bottom row: licences and the data date. */}
+          <div className="flex flex-col gap-x-8 gap-y-2 border-t border-ink-800 pt-4 text-xs text-ink-500 md:flex-row md:items-center md:justify-between">
+            <p className="flex flex-wrap items-center gap-x-4 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:hover:text-ink-200 md:[&_a]:min-h-8">
+              <span>© {THIS_YEAR} Open Energy Transition</span>
+              <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">Data CC BY 4.0</a>
+              <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">Code MIT</a>
+              <Link href="/about/legal">Legal &amp; privacy</Link>
+              <a href="https://www.openenergytransition.org/imprint" target="_blank" rel="noreferrer">Imprint</a>
+            </p>
+            {updated && <p className="shrink-0">Data updated <span className="text-ink-300">{formatDate(updated)}</span></p>}
+          </div>
+          <p className="mt-3 max-w-3xl text-xs leading-relaxed text-ink-500">
+            No cookies, no tracking. Product names and logos are trademarks of their owners, used only to identify the tools;
+            GridLens is independent and not endorsed by any vendor.
+          </p>
+        </div></div>
       </footer>
     </div>
   );

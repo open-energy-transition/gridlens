@@ -6,28 +6,39 @@ import { TOOLS } from './tools';
 export type Level = 'bronze' | 'silver' | 'gold' | 'diamond';
 export const LEVELS: Level[] = ['bronze', 'silver', 'gold', 'diamond'];
 
-export const LEVEL_INFO: Record<Level, { label: string; color: string; country: string; tool: string }> = {
+/**
+ * Metal colours on the dark card (#1c1c1c), all >= 5:1 so the letter reads: copper Bronze, cool Silver, a pale yellow
+ * Gold (lighter and less orange than the proprietary amber #F2A900, drawn with a highlight gradient so it reads as metal)
+ * and a pale cyan Diamond with a white sparkle. `ring`: the gradient stops of the metal ring (light, base, shade).
+ */
+export const LEVEL_INFO: Record<Level, { label: string; color: string; ring?: [string, string, string]; country: string; tool: string }> = {
   bronze: {
-    label: 'Bronze', color: '#b98b5e',
+    label: 'Bronze', color: '#C47A3D', ring: ['#E6A46A', '#C47A3D', '#A86532'],
     country: 'Covered by the worldwide searches for each tool.',
     tool: 'Searched worldwide in many languages.',
   },
   silver: {
-    label: 'Silver', color: '#b9bec8',
+    label: 'Silver', color: '#C9CED6', ring: ['#EEF1F5', '#C9CED6', '#9AA1AC'],
     country: 'Every major grid operator, utility, regulator, ministry, research institute, university and consultancy checked for every tool, then sources re-checked by a second reviewer.',
     tool: 'Plus a deep dive through the tool’s own channels: vendor or developer case studies, publication lists, user groups and known users.',
   },
   gold: {
-    label: 'Gold', color: '#e2b54a',
+    label: 'Gold', color: '#E8C547', ring: ['#FFF3B8', '#E8C547', '#B38A22'],
     country: 'Plus every edition of the main plans, funders’ libraries, open leads followed up and a deep dive into each major planning body.',
     tool: 'Plus at least half of its single-country projects are in countries checked organization by organization (Silver or Gold).',
   },
   diamond: {
-    label: 'Diamond', color: '#8fd0e8',
+    label: 'Diamond', color: '#9EE6F0',
     country: 'Plus reviewed by a named expert.',
     tool: 'Plus reviewed by a named expert; a commercial vendor does not review its own tool.',
   },
 };
+
+/**
+ * Coverage map fills: each metal mixed into the card grey, more coverage = lighter (L* 35 / 56 / 71 / 87, ~15 apart),
+ * so the levels stay apart by lightness alone under colour-vision deficiencies. Bronze stays faint.
+ */
+export const LEVEL_MAP_FILL: Record<Level, string> = { bronze: '#704b2c', silver: '#84878c', gold: '#c9ac41', diamond: '#9ee6f0' };
 
 /** A level drops one step when its last search is older than this. */
 export const STALE_MONTHS = 12;

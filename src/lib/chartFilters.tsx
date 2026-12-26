@@ -7,6 +7,7 @@ import { orgGroup, ORG_GROUPS } from './orgTypes';
 import { activeCount, mergeFilterSearch, searchToFilters } from './filterParams';
 import { useRoute } from './router';
 import { decisionOf, DECISION_TYPES } from './insights';
+import { holdPosition } from './holdScroll';
 
 /** Choices offered in every chart's filter panel. */
 export interface FilterOptions {
@@ -89,6 +90,8 @@ export function useChart(id: string, ignore: (keyof Filters)[] = []) {
     for (const k of ignore) (f[k] as string) = EMPTY_FILTERS[k];
     return applyFilters(catalogue, f);
   }, [catalogue, filters, key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const setFilters = useCallback((f: Filters) => ctx.setFilters(f), [ctx]);
+  // Every shared-filter change keeps the touched control where it is on screen (see holdScroll: Safari has no
+  // scroll anchoring, so the cards above it changing height would carry the window into another section).
+  const setFilters = useCallback((f: Filters) => { holdPosition(); ctx.setFilters(f); }, [ctx]);
   return { id, filters, setFilters, records, catalogue, options: ctx.options };
 }

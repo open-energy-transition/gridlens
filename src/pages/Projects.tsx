@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import BrushDots from '../components/common/BrushDots';
 import { useChart } from '../lib/chartFilters';
+import { periodLabel } from '../lib/filters';
 import { projectHref } from '../lib/router';
 import { useUrlState } from '../lib/urlState';
 import DataTable from '../components/table/DataTable';
@@ -14,7 +15,7 @@ const NO_FILTERS: never[] = [];
  * (`?focus=<project id>`) shows that one project with its sources instead, whatever the shared filters are.
  */
 export default function Projects() {
-  const { records, catalogue } = useChart('projects');
+  const { records, catalogue, filters } = useChart('projects');
   const [focus, setFocus] = useUrlState('focus', '');
   const focused = useMemo(() => (focus ? catalogue.filter((r) => r.project_id === focus) : []), [catalogue, focus]);
   return (
@@ -29,6 +30,7 @@ export default function Projects() {
         {focused.length ? (
           <ChartCard
             id="projects"
+            as="h2"
             fields={NO_FILTERS}
             link={projectHref(focus)}
             projects={focused}
@@ -42,8 +44,9 @@ export default function Projects() {
         ) : (
           <ChartCard
             id="projects"
+            as="h2"
             years
-            title={`${records.length.toLocaleString('en')} project${records.length === 1 ? '' : 's'}`}
+            title={`${records.length.toLocaleString('en')} project${records.length === 1 ? '' : 's'} · ${periodLabel(filters.period)}`}
           >
             <DataTable records={records} />
           </ChartCard>

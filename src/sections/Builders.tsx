@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { AVAILABLE_METRICS, contributorsInWindow, CONTRIBUTORS, METRICS, type ContributorOrg, type Metric } from '../lib/contributors';
 import Segmented from '../components/chart/Segmented';
@@ -11,8 +11,10 @@ import ChartCard from '../components/chart/ChartCard';
 import EmptyState from '../components/common/EmptyState';
 import ToolLogo from '../components/common/ToolLogo';
 import { useUrlState } from '../lib/urlState';
+import { useGrowList } from '../lib/growList';
 import { OPEN_SOURCE } from '../lib/colors';
 import { amountRows } from '../lib/dots';
+import { useRankPitch } from '../lib/rankPitch';
 import { useFillIn, useWidth } from '../lib/dotHooks';
 import DotBar, { DotUnit } from '../components/charts/DotBar';
 
@@ -28,9 +30,9 @@ const CHOICES = {
 export function ContributionCaveat() {
   return (
     <p className="mt-5 border-l-2 border-ink-700 pl-3 text-xs leading-relaxed text-ink-500">
-      A hint, not a verdict. These counts cover only these GitHub organizations, and only people who name an organization
-      on their GitHub profile. Documentation, teaching, user support, funding and the many upstream and downstream projects
-      these tools depend on are not counted. Every contribution to open source is valuable.
+      Take these numbers as a rough guide. They only include the GitHub organizations listed here, and only people who
+      name an employer on their GitHub profile. They leave out documentation, teaching, user support, funding and the
+      many projects these tools build on or feed into. Every contribution to open source counts.
     </p>
   );
 }
@@ -41,18 +43,22 @@ export function windowMonths(period: string): number {
 }
 
 /** Organizations ranked by pull requests merged in the window; each name links to the organization. */
-export function ContributorBars({ orgs, showTools, limit = SHOWN, metric = 'prs', id = 'builders' }: { orgs: ContributorOrg[]; showTools?: boolean; limit?: number; metric?: Metric; id?: string }) {
+export function ContributorBars({ orgs, showTools, limit = SHOWN, metric = 'prs', id = 'builders', pitch }: { orgs: ContributorOrg[]; showTools?: boolean; limit?: number; metric?: Metric; id?: string; pitch?: number }) {
   const unit = METRICS.find((m) => m.id === metric)!.unit;
-  const [allParam, setAllParam] = useUrlState(`${id}_all`, '');
+  // "Show all" adds rows under the last one read (the page does not scroll past them); "Show fewer" keeps the button.
+  const { listRef: growRef, anchor: growAnchor } = useGrowList<HTMLOListElement>();
+  const [allParam, setAllParam] = useUrlState(`${id}_all`, '', { anchor: (v) => growAnchor(v === '1') });
   const all = allParam === '1';
   const setAll = (v: boolean | ((x: boolean) => boolean)) => setAllParam((typeof v === 'function' ? v(all) : v) ? '1' : '');
   const [track, width] = useWidth<HTMLDivElement>();
-  const [list, fillIn] = useFillIn<HTMLOListElement>();
+  const [fillRef, fillIn] = useFillIn<HTMLOListElement>();
+  const list = useCallback((el: HTMLOListElement | null) => { fillRef(el); growRef.current = el; }, [fillRef, growRef]);
   if (orgs.length === 0) return <EmptyState title="No contributions from named organizations in this period" message="Widen the time window." />;
   const shown = all ? orgs : orgs.slice(0, limit);
   const max = Math.max(1, ...orgs.map((o) => o.count));
-  // One dot stands for a round number of contributions, chosen so the longest row fits.
-  const layout = width ? amountRows(max, width) : null;
+  // One dot stands for a round number of contributions, chosen so the longest row fits (at `pitch`: the same dot
+  // size and spacing as "Most adopted tools" on the overview).
+  const layout = width ? amountRows(max, width, pitch) : null;
   return (
     <>
       <p className="mb-1 flex flex-wrap items-baseline gap-x-4 gap-y-0.5 px-2 text-xs text-ink-500">
@@ -135,6 +141,7 @@ export function ContributionFilterNote({ filters }: { filters: Record<(typeof PR
  */
 export default function Builders() {
   const { filters } = useChart('builders');
+  const pitch = useRankPitch();
   const months = windowMonths(filters.period);
   const [metricParam, setMetric] = useUrlState('builders_by', 'prs');
   const metric = (AVAILABLE_METRICS.some((m) => m.id === metricParam) ? metricParam : 'prs') as Metric;
@@ -170,7 +177,7 @@ export default function Builders() {
               </Link>
             ))}
           </div>
-          <ContributorBars orgs={orgs} showTools={tools.length > 1} metric={metric} />
+          <ContributorBars orgs={orgs} showTools={tools.length > 1} metric={metric} pitch={pitch || undefined} />
           <ContributionSource tools={tools} />
         </>
       )}

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { MAP_SCALE, MAP_NO_DATA, bucketIndexFor } from '../../lib/colors';
+import { MAP_SCALE, MAP_NO_DATA, MAP_NO_DATA_HATCH, bucketIndexFor } from '../../lib/colors';
 
 interface MapLegendProps {
   maxValue: number;
@@ -40,8 +40,11 @@ export default function MapLegend({ maxValue, unitLabel = 'records' }: MapLegend
           </div>
         ))}
         <div className="flex items-center gap-2 lg:mt-1">
-          <span className="h-3 w-3 shrink-0 rounded-full shadow-[inset_0_0_0_1px_var(--color-ink-600)]" style={{ backgroundColor: MAP_NO_DATA }} />
-          <span className="text-[11px] text-ink-400">No evidence yet</span>
+          {/* The same hatch as on the map (dark): grey with diagonal lines, so it never reads as the lowest step. */}
+          <span className="h-3 w-3 shrink-0 rounded-full" style={MAP_NO_DATA_HATCH
+            ? { backgroundColor: MAP_NO_DATA, backgroundImage: `repeating-linear-gradient(45deg, ${MAP_NO_DATA_HATCH} 0 1.25px, transparent 1.25px 4px)` }
+            : { backgroundColor: MAP_NO_DATA, boxShadow: 'inset 0 0 0 1px var(--color-ink-600)' }} />
+          <span className="text-[11px] text-ink-400">No projects</span>
         </div>
       </div>
     </div>

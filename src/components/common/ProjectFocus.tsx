@@ -25,7 +25,6 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-const LINK = 'inline-flex min-h-11 items-center gap-1 text-ink-200 underline decoration-ink-600 underline-offset-4 hover:text-ink-50 hover:decoration-brand-500';
 
 /**
  * One project opened from a chart (`/projects?focus=<project id>`): its facts, every source with its verbatim quote,
@@ -87,9 +86,9 @@ export default function ProjectFocus({ project: r, onClose }: { project: Catalog
               )}
               <figcaption className="flex flex-wrap items-center gap-x-5 text-sm">
                 {s.link.trim() ? (
-                  <a href={s.archive || (/^https?:\/\//i.test(s.link.trim()) ? s.link.trim() : `https://${s.link.trim()}`)} target="_blank" rel="noreferrer" className={`${LINK} min-w-0`}>
+                  <a href={s.archive || (/^https?:\/\//i.test(s.link.trim()) ? s.link.trim() : `https://${s.link.trim()}`)} target="_blank" rel="noreferrer" className="source-link min-h-11 min-w-0">
                     <span className="min-w-0 break-words">{s.archive ? 'Archived copy: ' : 'Source: '}{s.title.trim() || host(s.link)}</span>
-                    <ArrowUpRight size={14} className="shrink-0 text-ink-400" aria-hidden="true" />
+                    <ArrowUpRight size={14} aria-hidden="true" />
                   </a>
                 ) : <span className="text-ink-300">{s.title}</span>}
                 <span className="text-xs text-ink-500">{[s.link.trim() && s.title.trim() ? host(s.link) : '', s.date].filter(Boolean).join(' · ')}</span>

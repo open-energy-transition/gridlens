@@ -1,7 +1,12 @@
 import type { CSSProperties } from 'react';
+import { academiaTint, swatch } from '../../lib/colors';
 import { circlePath, dotsOf, rowDot, unitLabel, type RowLayout } from '../../lib/dots';
 
-export interface DotPart { count: number; color: string; opacity?: number }
+/**
+ * One part of a row. `faded` draws it as a solid lighter tint of its colour (`academiaTint`, the second part of a split
+ * row, e.g. academia), opaque and with no edge, so it never reads as a ring on a phone.
+ */
+export interface DotPart { count: number; color: string; opacity?: number; faded?: boolean }
 
 /** Dot radius as a share of the distance between dots. */
 const FILL = 0.38;
@@ -33,14 +38,16 @@ export default function DotBar({ parts, layout, label, index = 0 }: {
   }
   if (part > 0 && shown.length) {
     const { x, y } = rowDot(full, layout);
-    paths[shown.length - 1] += circlePath(x, y, r * Math.max(0.42, Math.sqrt(part)));
+    const rr = r * Math.max(0.42, Math.sqrt(part));
+    paths[shown.length - 1] += circlePath(x, y, rr);
   }
   const n = full + (part > 0 ? 1 : 0);
   const width = Math.ceil(n / layout.lines) * layout.pitch;
   const height = layout.lines * layout.pitch;
   return (
     <svg role="img" aria-label={label} width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="dot-run block" style={{ '--i': Math.min(index, 20) } as CSSProperties}>
-      {shown.map((p, i) => paths[i] && <path key={i} d={paths[i]} fill={p.color} fillOpacity={p.opacity} />)}
+      {shown.map((p, i) => paths[i] && (
+        <path key={i} d={paths[i]} fill={p.faded ? academiaTint(p.color) : p.color} fillOpacity={p.faded ? undefined : p.opacity} />))}
     </svg>
   );
 }
@@ -49,7 +56,7 @@ export default function DotBar({ parts, layout, label, index = 0 }: {
 export function DotUnit({ unit, one, many, color, className = '' }: { unit: number; one: string; many?: string; color?: string; className?: string }) {
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${className}`}>
-      <span className="h-1.5 w-1.5 rounded-full bg-ink-400" style={color ? { background: color } : undefined} aria-hidden="true" />
+      <span className="h-1.5 w-1.5 rounded-full bg-ink-400" style={color ? swatch(color) : undefined} aria-hidden="true" />
       {unitLabel(unit, one, many)}
     </span>
   );

@@ -23,7 +23,7 @@ export default function Contact() {
           <a key={w.title} href={w.href} target={w.href.startsWith('mailto') ? undefined : '_blank'} rel="noreferrer" className="card group flex flex-col gap-3 transition-colors hover:border-ink-500">
             <p className="font-display text-2xl text-ink-50">{w.title}</p>
             <p className="text-sm leading-relaxed text-ink-400">{w.text}</p>
-            <span className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm text-brand-300 group-hover:text-brand-200">
+            <span className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm text-ink-50 underline decoration-ink-500 underline-offset-2 group-hover:decoration-brand-500">
               {w.href.startsWith('mailto') ? <Mail size={15} /> : null}{w.label}{w.href.startsWith('mailto') ? null : <ArrowUpRight size={15} />}
             </span>
           </a>

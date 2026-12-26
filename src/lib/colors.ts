@@ -1,76 +1,114 @@
-// Shared palette for every chart, on the night-blue background. The licence pair leads: a warm
-// yellow-orange for open source and rose for proprietary; the remaining hues are for multi-series charts.
+// Shared palette for every chart, on the dark card (#1c1c1c). The licence pair leads: the data red for open source,
+// amber for proprietary. Charts whose series are not tools (organization types, regions…) use the hues below, taken
+// from or near OET's secondary palette; they avoid red and amber, so a category never reads as a licence.
 export const PALETTE = [
-  '#f59d1c', // pumpkin orange
-  '#7fb3d5', // haze blue
-  '#ec7aa9', // rose
-  '#5fb7a8', // sea green
-  '#a08bd8', // twilight violet
-  '#f2703f', // ember
-  '#e3d26a', // straw
-  '#8fac97', // OET sage
-  '#9aa4c4', // slate
-  '#e8e3da', // paper
+  '#38865e', // OET dark green
+  '#7f1a3f', // OET Deep Red
+  '#4a7bb7', // steel blue
+  '#83c454', // OET light green
+  '#8a6cc4', // violet
+  '#e8742a', // orange
+  '#969696', // OET grey
+  '#2f9e9e', // teal
+  '#c9a227', // ochre
 ];
 
-export const ACCENT = '#f59d1c';
-export const ACCENT_DARK = '#b56012';
+/** UI accent: OET Red (small marks only). */
+export const ACCENT = '#e31937';
 
-/** Open-source tools: yellow-orange. Proprietary tools: rose. Used everywhere tools are coloured by licence. */
-export const OPEN_SOURCE = '#f59d1c';
-export const PROPRIETARY = '#ec7aa9';
+/**
+ * Open-source tools: the lifted data red #ff3350 (OET Red #e31937 drops to ~2.4:1 on the dark card for protanopes,
+ * the lifted red keeps 3.2:1); OET Red stays for the UI and the logo. Proprietary tools: amber #f2a900 (8.5:1 on the
+ * card). Red against amber stays apart for red-green colour-blind readers (red turns a dark olive, amber stays a
+ * bright yellow).
+ */
+export const OPEN_SOURCE = '#ff3350';
+export const PROPRIETARY = '#f2a900';
 
-/** The page background and the brightest text, for canvas, SVG and image export. */
-export const NIGHT = '#080a13';
-export const PAPER = '#f4efe6';
+/** The card background and the text colour, for canvas, SVG and image export. */
+export const PAGE = '#1c1c1c';
+export const INK = '#ededec';
+/** The page and the night of the closing picture. */
+export const NIGHT = '#141414';
+
+/**
+ * How far an academia & research dot (the second part of a split row) is mixed towards the card: a solid, opaque
+ * tint of its licence colour, drawn with no edge (a crisp edge round a translucent fill reads as a hollow ring on a
+ * DPR 3 phone).
+ */
+export const ACADEMIA_TINT = 0.52;
+
+/** The academia & research tint of a #rrggbb colour (see `ACADEMIA_TINT`). */
+export function academiaTint(hex: string): string {
+  return mix(hex, PAGE, ACADEMIA_TINT);
+}
+
+/** A #rrggbb colour mixed `amount` of the way towards another one (in sRGB). */
+export function mix(hex: string, towards: string, amount: number): string {
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [a, b] = [rgb(hex), rgb(towards)];
+  return `#${a.map((v, k) => Math.round(v + (b[k] - v) * amount).toString(16).padStart(2, '0')).join('')}`;
+}
 
 /** Two-digit hex alpha for a 0..1 opacity, to append to a #rrggbb colour. */
 export function alphaHex(a: number): string {
   return Math.round(Math.min(1, Math.max(0, a)) * 255).toString(16).padStart(2, '0');
 }
 
-/** Opacity of the lighter dots: the second part of a split row (academia next to industry). */
-export const LIGHT_DOT = 0.42;
+/** Inline style for a small filled swatch. */
+export function swatch(hex: string): { background: string } {
+  return { background: hex };
+}
 
-/** A colour per series; after the palette's 10 hues come lighter tints of the same hues. */
+/** A colour per series; after the palette's hues come lighter tints of the same hues. */
 export function colorFor(index: number): string {
   const base = PALETTE[index % PALETTE.length];
-  return index < PALETTE.length ? base : mixWhite(base, 0.45);
+  return index < PALETTE.length ? base : mix(base, '#ffffff', 0.45);
 }
 
-function mixWhite(hex: string, amount: number): string {
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return `#${c.map((v) => Math.round(v + (255 - v) * amount).toString(16).padStart(2, '0')).join('')}`;
-}
+// One line per tool: the data red and its tints for open-source tools, mid-lightness ambers for proprietary ones, so a
+// line's colour never contradicts the licence pair. Every step is >= 3:1 on the card (pale ambers read as white lines).
+const WARM = [OPEN_SOURCE, '#ffb4be', '#ff6b7f', '#f7d0d6', '#fd9693', '#e8899a'];
+const COOL = [PROPRIETARY, '#c98c00', '#ffc533', '#b38a2e', '#ffd666', '#d99a1a'];
 
-// One line per tool: warm hues for open-source tools and cool hues for proprietary ones, so a line's colour
-// never contradicts the licence pair. After each family's hues come lighter tints of them.
-const WARM = ['#f59d1c', '#f2703f', '#e3d26a', '#c98a4b', '#b9d36c', '#f7c59a'];
-const COOL = ['#ec7aa9', '#7fb3d5', '#a08bd8', '#5fb7a8', '#9aa4c4', '#d58fe0'];
-
-/** Colour of the index-th open-source (or proprietary) tool in a chart with one series per tool. */
+/**
+ * Colour of the index-th open-source (or proprietary) tool in a chart with one series per tool. Proprietary lines
+ * repeat their six shades without tints; their dash pattern tells them apart.
+ */
 export function seriesColor(index: number, open: boolean): string {
   const family = open ? WARM : COOL;
   const base = family[index % family.length];
-  return index < family.length ? base : mixWhite(base, 0.45);
+  return index < family.length || !open ? base : mix(base, '#ffffff', 0.45);
 }
 
-export const CHART_GRID = '#1f2234';
-export const CHART_AXIS = '#45485d';
-export const CHART_TICK = '#9395ab';
-export const CHART_TOOLTIP_BG = '#131626';
-export const CHART_TOOLTIP_BORDER = '#2f3245';
-export const CHART_TOOLTIP_TEXT = '#e8e3da';
-export const CHART_CURSOR = 'rgba(245, 157, 28, 0.08)';
+/** Dash patterns for proprietary lines (dashed already means proprietary): one per tool, so equal shades still differ. */
+export const DASHES = ['6 3', '1.5 3', '8 3 2 3', '3 3', '12 3', '2 2 6 2'];
 
-// Sequential map scale: from a dim dusk violet (a little evidence) through rose to bright yellow-orange
-// (a lot), like city lights on a night globe. The lowest step is clearly brighter than "no data".
-export const MAP_SCALE = ['#453a72', '#70427f', '#a44f84', '#d9667c', '#f08a45', '#fbc55c'];
-export const MAP_NO_DATA = '#171a2a';
-export const MAP_HOVER = '#f4efe6';
-export const MAP_BORDER = '#080a13';
-export const MAP_GRATICULE = '#151829';
-export const MAP_SPHERE = '#2f3245';
+/** Dash pattern of the index-th proprietary tool line; after six, colour and pattern shift so pairs stay unique. */
+export function seriesDash(index: number): string {
+  return DASHES[(index + Math.floor(index / DASHES.length)) % DASHES.length];
+}
+
+export const CHART_GRID = '#2a2a2a';
+export const CHART_AXIS = '#4d4d4d';
+export const CHART_TICK = '#969696';
+export const CHART_TOOLTIP_BG = '#1c1c1c';
+export const CHART_TOOLTIP_BORDER = '#2a2a2a';
+export const CHART_TOOLTIP_TEXT = '#ededec';
+export const CHART_CURSOR = 'rgba(255, 255, 255, 0.05)';
+
+// Sequential map scale: a clearly visible mid red (a little evidence, L* 37) through the data red to light pink (a lot,
+// L* 82, still apart from the white hover), 8-10 L* apart per step, so more evidence is always more visible against
+// the card. "No data" is a mid grey #3a3a3a (L* 24) with a #555 diagonal hatch (an SVG pattern, see `WorldMap`):
+// darker than every data step AND textured, so it stays apart from the lowest step for red-green colour-blind readers
+// and in greyscale too.
+export const MAP_SCALE = ['#a3263e', '#cf2c47', OPEN_SOURCE, '#ff7084', '#ff97a5', '#ffbcc5'];
+export const MAP_NO_DATA = '#3a3a3a';
+export const MAP_NO_DATA_HATCH = '#555555';
+export const MAP_HOVER = '#ffffff';
+export const MAP_BORDER = '#1c1c1c';
+export const MAP_GRATICULE = '#232323';
+export const MAP_SPHERE = '#2e2e2e';
 
 // Returns -1 for "no data", otherwise the MAP_SCALE bucket index. Shared by mapColorFor() and the
 // legend, so the legend's ranges always match the map. A sqrt scale keeps countries with 1-2
@@ -87,5 +125,5 @@ export function mapColorFor(value: number, max: number): string {
 }
 
 /** Missing or unclassifiable data (unknown decision, year…): a quiet neutral, never a category colour. */
-export const UNKNOWN = '#3b4058';
-export const UNKNOWN_STRIPE = '#2a2e40';
+export const UNKNOWN = '#4d4c4c';
+export const UNKNOWN_STRIPE = '#2a2a2a';

@@ -3,6 +3,7 @@ import type { OrgEntry } from '../lib/insights';
 import { Link, slug } from '../lib/router';
 import EmptyState from '../components/common/EmptyState';
 import { useUrlState } from '../lib/urlState';
+import { useGrowList } from '../lib/growList';
 
 const SHOWN = 12;
 
@@ -17,14 +18,16 @@ export function host(url: string): string {
 
 /** Grid of companies with their tools and a quick link (website, or latest project when unknown). */
 export function ProviderList({ list, id = 'providers' }: { list: OrgEntry[]; id?: string }) {
-  const [allParam, setAllParam] = useUrlState(`${id}_all`, '');
+  // "Show all" adds rows under the last one read (the page does not scroll past them); "Show fewer" keeps the button.
+  const { listRef: growRef, anchor: growAnchor } = useGrowList<HTMLUListElement>();
+  const [allParam, setAllParam] = useUrlState(`${id}_all`, '', { anchor: (v) => growAnchor(v === '1') });
   const all = allParam === '1';
   const setAll = (v: boolean | ((x: boolean) => boolean)) => setAllParam((typeof v === 'function' ? v(all) : v) ? '1' : '');
   const shown = all ? list : list.slice(0, SHOWN);
   if (list.length === 0) return <EmptyState title="No consultancies documented for this selection yet" />;
   return (
     <>
-      <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
+      <ul ref={growRef} className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map((p) => {
           const href = p.website || p.latestSource;
           return (
@@ -41,7 +44,7 @@ export function ProviderList({ list, id = 'providers' }: { list: OrgEntry[]; id?
               </p>
               {href && (
                 <a href={href} target="_blank" rel="noreferrer"
-                  className="mt-auto inline-flex items-center gap-1 text-sm text-brand-300 hover:text-brand-200">
+                  className="mt-auto inline-flex items-center gap-1 text-sm text-ink-50 underline decoration-ink-500 underline-offset-2 hover:decoration-brand-500">
                   {p.website ? host(p.website) : `Latest project${p.latestYear ? ` (${p.latestYear})` : ''}`}
                   <ArrowUpRight size={14} />
                 </a>
