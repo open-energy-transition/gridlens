@@ -1,6 +1,7 @@
 # GridLens
 
 [![CI](https://github.com/open-energy-transition/gridlens/actions/workflows/ci.yml/badge.svg)](https://github.com/open-energy-transition/gridlens/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25670123.svg)](https://doi.org/10.5281/zenodo.25670123)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-brightgreen.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-brightgreen.svg)](data/LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.12-brightgreen.svg)](.nvmrc)
@@ -163,9 +164,13 @@ the dot field show before the index arrives.
 
 ## How to cite
 
-*GridLens, Open Energy Transition, https://gridlens.org* (data under
-CC BY 4.0). GitHub's "Cite this repository" button gives the same from
-`CITATION.cff`. Quotes in the data remain their authors'; cite the
+Open Energy Transition. *GridLens: public evidence of the energy system
+models used for grid decisions.* Zenodo.
+[doi:10.5281/zenodo.25670123](https://doi.org/10.5281/zenodo.25670123)
+(data under CC BY 4.0). This DOI always resolves to the latest release; each
+release on Zenodo also has its own DOI (v2026.12.0:
+[10.5281/zenodo.25670124](https://doi.org/10.5281/zenodo.25670124)). GitHub's
+"Cite this repository" button gives the same from `CITATION.cff`. Quotes in the data remain their authors'; cite the
 original source when you use one.
 
 ## License
