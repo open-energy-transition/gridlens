@@ -6,6 +6,11 @@ authors:
   - name: "Open Energy Transition"
     website: "https://openenergytransition.org/"
 url: "https://gridlens.org"
+doi: "10.5281/zenodo.25670123"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25670123"
+    description: "Concept DOI: always the latest release"
 repository-code: "https://github.com/open-energy-transition/gridlens"
 license: CC-BY-4.0
 abstract: >-
