@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { adoptionByTool, applyFilters, periodStart, countBy, countByOrganization, uniqSorted, uniqueCount, safe } from './filters';
 import type { CatalogueRecord, Filters } from '../types';
 import { EMPTY_FILTERS } from '../types';
+import { purposeMatrix } from './insights';
 
 function record(overrides: Partial<CatalogueRecord> = {}): CatalogueRecord {
   const country = overrides.country_label ?? 'Brazil';
@@ -232,6 +233,17 @@ describe('grid decision and impact filters', () => {
   it('keep projects of one decision type; an empty type counts as not specified', () => {
     expect(applyFilters([operator, research], { ...EMPTY_FILTERS, decision: 'Transmission & Distribution Planning' })).toEqual([operator]);
     expect(applyFilters([operator, research], { ...EMPTY_FILTERS, decision: 'Not specified' })).toEqual([research]);
+  });
+
+  it('match a project by its primary or its second decision; charts count the primary only', () => {
+    const both = record({ project_id: 'C', decision_type: 'Policy & Regulation', decision_also: 'Markets & Prices' });
+    const all = [operator, research, both];
+    expect(applyFilters(all, { ...EMPTY_FILTERS, decision: 'Markets & Prices' })).toEqual([both]);
+    expect(applyFilters(all, { ...EMPTY_FILTERS, decision: 'Policy & Regulation' })).toEqual([both]);
+    expect(applyFilters(all, { ...EMPTY_FILTERS, decision: 'Markets & Prices|Transmission & Distribution Planning' })).toEqual([operator, both]);
+    const matrix = purposeMatrix(all);
+    expect(matrix.decisions).not.toContain('Markets & Prices');
+    expect(matrix.decisions).toContain('Policy & Regulation');
   });
 
   it('keep projects of one impact level', () => {

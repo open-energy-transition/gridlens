@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate } from './dates';
+import { formatDate, projectDate, projectYear } from './dates';
 
 describe('study dates of mixed precision', () => {
   it('shows as much as is known', () => {
@@ -11,5 +11,12 @@ describe('study dates of mixed precision', () => {
   it('falls back to the year and says when neither is known', () => {
     expect(formatDate(null, 2021)).toBe('2021');
     expect(formatDate(undefined, null)).toBe('Year unknown');
+  });
+
+  it('marks an estimated year as such', () => {
+    expect(projectDate({ date: '2021', year: 2021, year_estimated: true })).toBe('≈2021');
+    expect(projectYear({ year: 2021, year_estimated: true })).toBe('≈2021');
+    expect(projectDate({ date: '2021-05', year: 2021 })).toBe('May 2021');
+    expect(projectYear({ year: null })).toBe('');
   });
 });

@@ -20,6 +20,8 @@ export interface CatalogueRecord {
   dataset_origin: string;
   decision_type: string;
   decision_basis: string;
+  /** Optional second decision the project also informed; filters match it, charts count decision_type only. */
+  decision_also?: string;
   // Project fields
   project_id: string;
   project_title: string;
@@ -32,6 +34,8 @@ export interface CatalogueRecord {
   year?: number | null;
   /** Date of the study as precise as the sources give it: "2024", "2024-03" or "2024-03-12". */
   date?: string | null;
+  /** true when the year is an estimate (no printed date); shown as "≈2021". */
+  year_estimated?: boolean;
 }
 
 export interface ProjectOrg {

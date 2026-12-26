@@ -163,7 +163,7 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
             <List>
               <li>One study is one <strong>project</strong>, with every organization involved and every country it covers. Recurring reports, such as a yearly adequacy outlook, count once per edition.</li>
               <li>A regional or global study appears under every country it covers.</li>
-              <li>The <strong>year</strong> is when the study was published or carried out, from the source, Crossref or the page or PDF metadata. Page updates, copyright years and plan horizons (“to 2040”) are not used.</li>
+              <li>The <strong>year</strong> is when the study was published or carried out, from the source, Crossref or the page or PDF metadata. Page updates, copyright years and plan horizons (“to 2040”) are not used. Where no date is printed, the year may be estimated from the first web-archive capture of the document or its content; such years are shown as “≈2021”.</li>
               <li>{dated.toLocaleString('en')} of {catalogue.length.toLocaleString('en')} projects have a known year. Charts over time leave the others out and say how many.</li>
               <li>The overview shows the last 10 years ({TIMELINE_FROM}–{THIS_YEAR}). Older projects stay in the <Link className={a} href="/projects">projects table</Link>.</li>
             </List>
@@ -176,7 +176,7 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
                 <div key={i}><dt className="font-medium text-ink-100">{IMPACT_INFO[i].label}</dt><dd>{IMPACT_INFO[i].description}</dd></div>
               ))}
               <div><dt className="font-medium text-ink-100">Decision-makers</dt><dd>Grid and system operators, utilities, regulators and ministries.</dd></div>
-              <div><dt className="font-medium text-ink-100">Grid decision</dt><dd>The kind of decision a project supports, from the source. Marked “decision inferred” when the source does not state it.</dd></div>
+              <div><dt className="font-medium text-ink-100">Grid decision</dt><dd>The kind of decision a project supports, from the source. Marked “decision inferred” when the source does not state it. A project can also inform a second decision; filters find it under both, charts count the first.</dd></div>
               <div><dt className="font-medium text-ink-100">Evidence strength</dt><dd>How directly the source shows the use: high for the organization’s own document, medium for a vendor case study or third-party mention, low for indirect evidence, including joint studies that do not say which partner ran the tool.</dd></div>
             </dl>
           </Block>

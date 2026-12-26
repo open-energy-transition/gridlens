@@ -3,7 +3,7 @@ import { splitCategories } from './toolCategories';
 import { orgGroup, sectorOf, usersOf } from './orgTypes';
 import { toolInfo } from './tools';
 import { coversCountry } from './regions';
-import { decisionOf } from './insights';
+import { decisionsOf } from './insights';
 import { projectImpact } from './impact';
 import { matcher, valuesOf } from './multi';
 
@@ -43,7 +43,7 @@ export function applyFilters(records: CatalogueRecord[], filters: Filters, thisY
     if (!r.organizations.some((o) => orgType(orgGroup(o)))) return false;
     if (filters.sector !== 'All' && !r.organizations.some((o) => sectorOf(o) === filters.sector)) return false;
     if (filters.sourceGroup !== 'All' && r.source_group !== filters.sourceGroup) return false;
-    if (!decision(decisionOf(r))) return false;
+    if (!decisionsOf(r).some(decision)) return false;
     if (!impact(projectImpact(r))) return false;
     if (search) {
       const haystack = [...Object.values(r).map(safe), ...r.organizations.map((o) => o.name)].join(' | ').toLowerCase();

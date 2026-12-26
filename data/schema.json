@@ -114,6 +114,21 @@
       ],
       "description": "documented: the title, use case, summary or quote states the purpose; inferred: it follows only from context. Required when decision_type is set."
     },
+    "decision_also": {
+      "type": "string",
+      "enum": [
+        "",
+        "Long-term Pathways & Climate Targets",
+        "Generation & Storage Investment",
+        "Transmission & Distribution Planning",
+        "Resource Adequacy & Security of Supply",
+        "System Operation & Flexibility",
+        "Markets & Prices",
+        "Grid Connection & Stability",
+        "Policy & Regulation"
+      ],
+      "description": "Optional second decision the evidence shows the project also informed. Never Not specified and never the same as decision_type. Filters match either decision; charts count decision_type only."
+    },
     "evidence_strength": {
       "type": "string",
       "enum": [
@@ -195,6 +210,10 @@
       "minimum": 1980,
       "maximum": 2049,
       "description": "Year of the study or decision when the source dates it; otherwise the app takes the year from source_date, the source URL or the title."
+    },
+    "year_estimated": {
+      "type": "boolean",
+      "description": "true when study_year is an estimate (from first web-archive captures or content cues) rather than a printed date; notes give the basis. The app shows it as an estimated year and uses it only when no source gives a year."
     },
     "study_date": {
       "type": "string",

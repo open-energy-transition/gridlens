@@ -1,5 +1,17 @@
 [
   {
+    "date": "26 Dec 2026",
+    "tag": "coverage",
+    "title": "2017-2022 backfill and dates for undated projects",
+    "description": "Every 2015-2022 edition of the planning series behind 226 grid operators, utilities, regulators and ministries was checked for the tracked tools: 363 quote-checked rows, 237 new projects (joint studies credit each partner with low-strength evidence). 787 of 889 undated projects now have a year: 232 from a printed date, 555 estimated from the first web-archive capture or the content and shown as “≈2021”. 11,122 to 11,324 projects."
+  },
+  {
+    "date": "26 Dec 2026",
+    "tag": "reclassified",
+    "title": "Grid decisions reclassified, second decision, non-use review",
+    "description": "All 11,122 projects were reclassified with the nine decision types (2,036 primaries changed, Connection & stability the largest gain); 1,110 projects now name a second decision they also informed, which filters match and charts leave out. Of 100 projects flagged as possible non-use, 35 were unpublished after reading (developer country lists, education licences, open tenders, funders, training) and 65 kept. City, University of London and a water-transmission company no longer count as grid operators, Energex is filed under Australia and TenneT has one name."
+  },
+  {
     "date": "25 Dec 2026",
     "tag": "method",
     "title": "Coverage levels for every country and tool",

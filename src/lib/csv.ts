@@ -17,6 +17,7 @@ const ALL_COLUMNS: (keyof CatalogueRecord)[] = [
   'use_case',
   'summary',
   'decision_type',
+  'decision_also',
   'evidence_strength',
   'source_type',
   'source_group',

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArrowUpRight, X } from 'lucide-react';
 import type { CatalogueRecord } from '../../types';
-import { formatDate } from '../../lib/dates';
+import { ESTIMATED_YEAR, projectDate } from '../../lib/dates';
 import { DECISION_INFO, decisionOf } from '../../lib/insights';
 import { IMPACT_INFO, projectImpact } from '../../lib/impact';
 import { Link, slug } from '../../lib/router';
@@ -54,9 +54,10 @@ export default function ProjectFocus({ project: r, onClose }: { project: Catalog
             <ToolLogo name={r.tool_name} size={20} />{r.tool_name}
           </Link>
         </Fact>
-        <Fact label="Date"><span className="tabular">{formatDate(r.date, r.year)}</span></Fact>
+        <Fact label="Date"><span className="tabular" title={r.year_estimated ? ESTIMATED_YEAR : undefined}>{projectDate(r)}</span></Fact>
         <Fact label="Impact">{IMPACT_INFO[projectImpact(r)].label}</Fact>
         <Fact label="Grid decision">{DECISION_INFO[decision]?.short ?? decision}</Fact>
+        {r.decision_also && <Fact label="Also informs">{DECISION_INFO[r.decision_also]?.short ?? r.decision_also}</Fact>}
         <div className="col-span-2 @3xl:max-w-md">
           <dt className="text-xs text-ink-500">{r.countries.length === 1 ? 'Country' : 'Countries'}</dt>
           <dd className="mt-0.5 text-sm leading-snug text-ink-100">{r.countries.join(', ') || r.country_label}</dd>

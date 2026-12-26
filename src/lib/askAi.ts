@@ -119,7 +119,7 @@ export async function summarize(question: string, query: AskQuery, answer: AskAn
   const lines = shown.map((r, i) => [
     `[P${i + 1}] ${r.project_title || r.source_title}`, `tool: ${r.tool_name}`,
     `organizations: ${r.organizations.slice(0, 4).map((o) => `${o.name} (${o.role.replace('_', ' ')})`).join('; ')}`,
-    `country: ${r.country_label}`, r.year ? `year: ${r.year}` : '', `decision: ${r.decision_type || 'Not specified'}`,
+    `country: ${r.country_label}`, r.year ? `year: ${r.year}${r.year_estimated ? ' (estimated)' : ''}` : '', `decision: ${r.decision_type || 'Not specified'}`,
     (r.summary || r.use_case || '').slice(0, 220),
   ].filter(Boolean).join(' | '));
   const user = `Question: ${question}\nFilters applied: ${describe(query).join(', ')}\nTotals: ${answer.projects} projects, ${answer.organizations} organizations, ${answer.countries} countries.`
