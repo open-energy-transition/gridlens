@@ -7,9 +7,7 @@ authors:
     website: "https://openenergytransition.org/"
 url: "https://gridlens.org"
 repository-code: "https://github.com/open-energy-transition/gridlens"
-license:
-  - CC-BY-4.0
-  - MIT
+license: CC-BY-4.0
 abstract: >-
   GridLens collects public evidence of the energy system models used by grid
   operators, utilities, regulators, consultancies and researchers: projects per
