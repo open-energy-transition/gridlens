@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { colorFor } from '../../lib/colors';
-import { Link } from '../../lib/router';
+import Link from '../common/Link';
 import { countRows } from '../../lib/dots';
 import { useFillIn, useWidth } from '../../lib/dotHooks';
 import DotBar, { DotUnit } from './DotBar';

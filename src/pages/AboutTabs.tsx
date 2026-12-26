@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Link, PAGES, type PagePath } from '../lib/router';
+import { PAGES, type PagePath } from '../lib/router';
+import Link from '../components/common/Link';
 
 /** Tabs shared by the About pages: methodology, changelog, contact. */
 export default function AboutTabs({ current }: { current: PagePath }) {

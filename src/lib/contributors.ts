@@ -89,3 +89,8 @@ export function contributorsInWindow(tools: string[], months: number, source = C
   }
   return [...byName.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
+
+/** The contribution window follows the shared study-year slider: the last N years, or all (as far back as GitHub goes). */
+export function windowMonths(period: string): number {
+  return period === 'All' ? 12 * 50 : 12 * Number(period);
+}

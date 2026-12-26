@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Copy, Download, Mail } from 'lucide-react';
 import BrushDots from '../components/common/BrushDots';
 import AboutTabs from './AboutTabs';
-import { Link } from '../lib/router';
+import Link from '../components/common/Link';
 
 const B = '/brand/';
 const a = 'text-ink-50 underline decoration-ink-500 underline-offset-2 hover:decoration-brand-500';

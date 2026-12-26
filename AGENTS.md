@@ -64,7 +64,7 @@ src/                              The React + TypeScript app (Vite + Tailwind v4
   data/tools.json                 The tracked tools (vendor, licence, categories, last search); each needs public/logos/<slug>.png (tools.test.ts checks)
   types.ts                        CatalogueRecord (the data schema as TS types) and Filters
   App.tsx                         Picks the page for the current route inside the Shell
-  lib/                            Pure helpers: router.tsx (pages, overview SECTIONS, old-URL redirects, Link, projectHref), filters.ts (filtering/aggregation),
+  lib/                            Pure helpers: router.ts (pages, overview SECTIONS, old-URL redirects, projectHref; the in-app `Link` is components/common/Link.tsx), filters.ts (filtering/aggregation),
                                   insights.ts (purpose matrix, per-year counts, organization directory, service providers, tool stats),
                                   chartFilters.tsx + filterParams.ts + multi.ts (one shared filter set for every chart, kept in the URL as ?country=A|B&tool=…),
                                   urlState.ts (each chart's own view settings in the URL), timeline.ts (year range of the time charts),
@@ -136,10 +136,10 @@ codebase, follow them rather than introducing a new pattern:
   project or organization where the unit is countable (`src/lib/dots.ts`), inside framed cards.
 - Shared chart/UI colors live in `src/lib/colors.ts` — don't hardcode a new
   hex value in a component; add it there if a genuinely new one is needed.
-- A new page: add it to `PAGES` in `lib/router.tsx`, a file under `src/pages/`, a line in `App.tsx`, and its path
+- A new page: add it to `PAGES` in `lib/router.ts`, a file under `src/pages/`, a line in `App.tsx`, and its path
   to `PAGE_NAMES` in `vite.config.ts` (each page is emitted as its own `index.html`). A new chart: wrap it in
   `ChartCard` with its own id and a `data` function for its CSV download, keep its settings in the URL with
-  `useUrlState`, and add it to `SECTIONS` in `lib/router.tsx` if it gets an entry in the overview's left index.
+  `useUrlState`, and add it to `SECTIONS` in `lib/router.ts` if it gets an entry in the overview's left index.
 - `npm run build`, `npm run test` and `npm run lint` must pass before any commit.
 - After a UI change, actually look at it (a headless browser + a real
   screenshot/DOM query, not just "the code looks right") before calling it

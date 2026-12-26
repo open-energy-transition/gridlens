@@ -139,7 +139,7 @@ React 19 + TypeScript + Vite + Tailwind v4 + `react-simple-maps`
 (world map from Natural Earth via `world-atlas`, served from `public/geo/`)
 + `lucide-react` + `html-to-image` (chart PNG export, loaded on click). Charts
 are hand-written SVG and HTML (dot charts, lines, bars); fonts are self-hosted.
-No state-management library; a small router in `src/lib/router.tsx` gives
+No state-management library; a small router in `src/lib/router.ts` gives
 every page a real path, and the build writes one `index.html` per page so
 GitHub Pages serves each with status 200.
 

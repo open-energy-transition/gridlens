@@ -3,12 +3,12 @@ import type { CatalogueRecord } from '../types';
 import { TOOLS } from '../lib/tools';
 import { IMPACT_INFO, IMPACT_ORDER } from '../lib/impact';
 import { THIS_YEAR, TIMELINE_FROM } from '../lib/timeline';
-import { Link } from '../lib/router';
+import Link from '../components/common/Link';
+import { REPO } from '../lib/links';
 import AboutTabs from './AboutTabs';
 import { checkedCountries, countByLevel, LEVEL_INFO, LEVELS, STALE_MONTHS, toolCoverages } from '../lib/coverage';
 import { LevelDot } from '../components/common/CoverageBadge';
 
-const REPO = 'https://github.com/open-energy-transition/gridlens';
 const a = 'text-ink-50 underline decoration-ink-500 underline-offset-2 hover:decoration-brand-500';
 
 const CONTENTS = [

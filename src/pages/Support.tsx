@@ -6,10 +6,11 @@ import { isOpenSource } from '../lib/tools';
 import type { CatalogueRecord } from '../types';
 import { LevelDot } from '../components/common/CoverageBadge';
 import { checkedCountries, LEVEL_INFO, type Level, countriesForToolGold, countryCoverage, GOLD_SHARE, singleCountry, STALE_MONTHS, toolCoverages } from '../lib/coverage';
-import { Link, slug } from '../lib/router';
+import { slug } from '../lib/router';
+import Link from '../components/common/Link';
+import { REPO } from '../lib/links';
 import AboutTabs from './AboutTabs';
 
-const REPO = 'https://github.com/open-energy-transition/gridlens';
 const MAIL = 'mailto:info@openenergytransition.org?subject=Support%20GridLens';
 /** The same address with what the reader asks about in the subject. */
 const mailAbout = (what: string) => `mailto:info@openenergytransition.org?subject=${encodeURIComponent(`Support GridLens: ${what}`)}`;

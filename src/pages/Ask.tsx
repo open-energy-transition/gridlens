@@ -2,7 +2,7 @@ import BrushDots from '../components/common/BrushDots';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type Ref } from 'react';
 import { ArrowRight, ArrowUpRight, Check, Copy, Cpu, Lock, Search, Sparkles } from 'lucide-react';
 import type { CatalogueRecord } from '../types';
-import { Link } from '../lib/router';
+import Link from '../components/common/Link';
 import { projectYear } from '../lib/dates';
 import { filtersToSearch } from '../lib/filterParams';
 import { buildOrgIndex, describe, parseQuestion, runCompare, runQuery, type AskAnswer, type AskQuery, type CompareColumn } from '../lib/ask';

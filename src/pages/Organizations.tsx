@@ -1,12 +1,13 @@
 import BrushDots from '../components/common/BrushDots';
 import { useEffect, useMemo } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpRight, Search } from 'lucide-react';
-import { Link, slug } from '../lib/router';
+import { slug } from '../lib/router';
+import Link from '../components/common/Link';
 import { useChart } from '../lib/chartFilters';
 import { toggleValue, valuesOf } from '../lib/multi';
 import { organizationDirectory, type OrgEntry } from '../lib/insights';
 import { ORG_GROUPS, orgGroupLabel } from '../lib/orgTypes';
-import { host } from '../sections/Providers';
+import { host } from '../lib/links';
 import ChartCard from '../components/chart/ChartCard';
 import ToolLogo from '../components/common/ToolLogo';
 import { useUrlState } from '../lib/urlState';

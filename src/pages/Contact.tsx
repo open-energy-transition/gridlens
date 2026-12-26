@@ -1,9 +1,8 @@
 import BrushDots from '../components/common/BrushDots';
 import { ArrowUpRight, Mail } from 'lucide-react';
-import { SUGGEST_URL } from '../components/layout/Shell';
+import { REPO, SUGGEST_URL } from '../lib/links';
 import AboutTabs from './AboutTabs';
 
-const REPO = 'https://github.com/open-energy-transition/gridlens';
 
 const WAYS = [
   { title: 'Suggest an edit', text: 'A wrong project, a missing one, or a tool that belongs among the most used? Pick a form on GitHub and add a public source; a maintainer checks each one. Every row in the projects table also has a “Report error” link.', href: SUGGEST_URL, label: 'Suggest on GitHub' },

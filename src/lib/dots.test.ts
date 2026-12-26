@@ -101,7 +101,7 @@ describe('autoDots', () => {
 });
 
 describe('rows', () => {
-  it('keeps \"Most adopted tools\" at one dot per organization on wide screens and phones', () => {
+  it('keeps "Most adopted tools" at one dot per organization on wide screens and phones', () => {
     expect(countRows(242, 900)).toEqual({ unit: 1, pitch: 8, lines: 3 });
     const phone = countRows(242, 342);
     expect(phone.unit).toBe(1);

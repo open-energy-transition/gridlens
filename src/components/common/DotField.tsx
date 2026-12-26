@@ -8,7 +8,8 @@ import { projectImpact, type Impact } from '../../lib/impact';
 import { OPEN_SOURCE, PROPRIETARY } from '../../lib/colors';
 import { ESTIMATED_YEAR, projectDate } from '../../lib/dates';
 import { fieldGroups, type FieldStandIn } from '../../lib/summary';
-import { Link, projectHref, slug } from '../../lib/router';
+import { projectHref, slug } from '../../lib/router';
+import Link from './Link';
 import { growEnded, growStarted } from '../../lib/heroGate';
 
 /** The unit the field keeps while its dots fit at a pleasant size (the owner's pick); otherwise `autoDots` adapts it. */

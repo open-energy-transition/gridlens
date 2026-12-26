@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ExternalLink } from 'lucide-react';
-import { Link, slug } from '../../lib/router';
+import { slug } from '../../lib/router';
+import Link from '../common/Link';
 import ToolLogo from '../common/ToolLogo';
 import { projectDate } from '../../lib/dates';
 import type { CatalogueRecord } from '../../types';
 import { safe } from '../../lib/filters';
 import EmptyState from '../common/EmptyState';
-import { correctionUrl } from '../layout/Shell';
+import { correctionUrl } from '../../lib/links';
 import { SCOPE_LABELS } from '../../lib/regions';
 import { DECISION_INFO, decisionOf } from '../../lib/insights';
 import { IMPACT_INFO, projectImpact } from '../../lib/impact';

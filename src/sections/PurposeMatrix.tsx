@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useChart } from '../lib/chartFilters';
 import { DECISION_INFO, OTHER_DECISION, purposeMatrix } from '../lib/insights';
-import { Link, navigate, slug } from '../lib/router';
+import { navigate, slug } from '../lib/router';
+import Link from '../components/common/Link';
 import { isOpenSource } from '../lib/tools';
 import { CHART_TICK, INK, OPEN_SOURCE, PAGE, PROPRIETARY, UNKNOWN } from '../lib/colors';
 import { LicenceLegend } from '../components/common/AdoptionRanking';

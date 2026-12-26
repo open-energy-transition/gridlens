@@ -4,8 +4,9 @@ import type { CatalogueRecord } from '../../types';
 import { ESTIMATED_YEAR, projectDate } from '../../lib/dates';
 import { DECISION_INFO, decisionOf } from '../../lib/insights';
 import { IMPACT_INFO, projectImpact } from '../../lib/impact';
-import { Link, slug } from '../../lib/router';
-import { correctionUrl } from '../layout/Shell';
+import { slug } from '../../lib/router';
+import Link from './Link';
+import { correctionUrl } from '../../lib/links';
 import ToolLogo from './ToolLogo';
 
 function host(link: string): string {

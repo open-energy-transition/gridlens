@@ -1,6 +1,6 @@
 import BrushDots from '../components/common/BrushDots';
 import AboutTabs from './AboutTabs';
-import { Link } from '../lib/router';
+import Link from '../components/common/Link';
 
 const OET = 'https://www.openenergytransition.org';
 

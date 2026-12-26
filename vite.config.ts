@@ -15,13 +15,13 @@ const PAGE_NAMES: Record<string, string> = {
   '/about': 'About & methodology · GridLens',
   '/about/changelog': 'Changelog · GridLens',
   '/about/support': 'Support GridLens · GridLens',
-  // Old address of the support page (router.tsx MOVED_PAGES), still served with status 200.
+  // Old address of the support page (router.ts MOVED_PAGES), still served with status 200.
   '/about/fund': 'Support GridLens · GridLens',
   '/about/contact': 'Contact · GridLens',
   '/about/legal': 'Legal & privacy · GridLens',
   '/about/brand': 'Brand kit · GridLens',
   ...Object.fromEntries(TOOLS.map((t) => [`/tools/${slug(t.name)}`, `${t.name} · GridLens`])),
-  // Old address of a renamed tool (router.tsx RENAMED_SLUGS), still served with status 200.
+  // Old address of a renamed tool (router.ts RENAMED_SLUGS), still served with status 200.
   '/tools/digsilent-powerfactory': 'PowerFactory · GridLens',
 }
 
