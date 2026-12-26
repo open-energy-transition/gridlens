@@ -16,7 +16,8 @@ function stroke(len: number): string {
   return `${d}C${CURL + 13} ${n(MID + r + 0.4)} ${CURL + 20} ${MID + 1} ${n(len * 0.55)} ${MID + 2}S${n(len - 12)} ${MID + 4.5} ${len} ${MID + 0.5}`;
 }
 
-/** The dots the stroke trails off into: smaller and fainter one by one, in the two licence colours. */
+/** The dots the stroke trails off into: smaller and fainter one by one, alternating the two licence colours (OET Red =
+ * open source, amber = proprietary), as the dividers on gridlens.org mix its two licence colours. */
 function trail(from: number, count: number) {
   const dots: { x: number; y: number; r: number; fill: string; opacity: number }[] = [];
   let x = from, r = 3.8;
@@ -43,9 +44,9 @@ export default function BrushDots({ wide = false, className = '' }: { wide?: boo
   return (
     <svg viewBox={`0 0 ${n(end)} 22`} width={n(end)} height={22} aria-hidden="true" className={`block max-w-full ${className}`}>
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d={d} stroke="#000" strokeWidth={2.8} opacity={0.4} transform="translate(0.5 1.2)" />
+        <path d={d} stroke="#000" strokeWidth={2.8} opacity={0.35} transform="translate(0.5 1.2)" />
         <path d={d} stroke={OPEN_SOURCE} strokeWidth={2.6} />
-        <path d={d} stroke="#fff" strokeWidth={0.7} opacity={0.45} transform="translate(-0.3 -0.8)" />
+        <path d={d} stroke="#fff" strokeWidth={0.7} opacity={0.22} transform="translate(-0.3 -0.8)" />
       </g>
       {dots.map((c) => <circle key={c.x} cx={n(c.x)} cy={n(c.y)} r={n(c.r)} fill={c.fill} opacity={c.opacity.toFixed(2)} />)}
     </svg>

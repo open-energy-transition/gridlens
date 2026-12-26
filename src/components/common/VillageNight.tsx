@@ -57,7 +57,8 @@ const Scene = memo(function Scene({ s }: { s: Village }) {
 /**
  * The closing picture of every page: a village at night. It is built when the reader comes near the end of the page
  * and fades in; its stars breathe and some windows glow while it is on screen and the tab is visible, and stand
- * still for readers who ask for less motion (index.css). Phones see the middle of it. Decoration only.
+ * still for readers who ask for less motion (index.css). Phones see the middle of it. Decoration only. The page is
+ * already the band's night, so the band simply continues it after a small gap.
  */
 export default function VillageNight() {
   const box = useRef<HTMLDivElement>(null);
@@ -89,11 +90,17 @@ export default function VillageNight() {
   }, []);
 
   return (
-    <div ref={box} aria-hidden="true"
-      className="pointer-events-none relative mx-auto -mt-10 aspect-[76/33] max-w-[2400px] select-none overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,#000_42%)] sm:aspect-[160/36]">
-      {/* Phones: the part from x 500 to 1260 and from y 30 down, as percentages of that part. */}
-      <div className={`absolute left-[-65.789%] top-[-9.091%] h-[109.091%] w-[210.526%] transition-opacity duration-1000 motion-reduce:transition-none sm:left-0 sm:top-0 sm:h-full sm:w-full ${scene ? 'opacity-100' : 'opacity-0'}`}>
-        {scene && <Scene s={scene} />}
+    <div>
+      <div aria-hidden="true" className="h-2 sm:h-4" />
+      {/* The band is full-bleed night; the picture inside keeps its 2400 px cap and starts at the band's top edge. */}
+      <div className="bg-[#141414]">
+        <div ref={box} aria-hidden="true"
+          className="pointer-events-none relative mx-auto aspect-[76/36] max-w-[2400px] select-none overflow-hidden sm:aspect-[160/36]">
+          {/* Phones: the part from x 500 to 1260, full height (the band's edge is crisp now, so the sky above the moon stays). */}
+          <div className={`absolute left-[-65.789%] top-0 h-full w-[210.526%] transition-opacity duration-1000 motion-reduce:transition-none sm:left-0 sm:top-0 sm:h-full sm:w-full ${scene ? 'opacity-100' : 'opacity-0'}`}>
+            {scene && <Scene s={scene} />}
+          </div>
+        </div>
       </div>
     </div>
   );

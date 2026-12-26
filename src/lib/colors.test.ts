@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bucketIndexFor, mapColorFor, MAP_NO_DATA, MAP_SCALE } from './colors';
+import { academiaTint, bucketIndexFor, DASHES, mapColorFor, MAP_NO_DATA, MAP_SCALE, PAGE, mix, seriesColor, seriesDash } from './colors';
 
 // Regression tests for the choropleth bug fixed on 7 Nov 2026: a linear
 // value/max ratio crushed every low-but-nonzero country into the same
@@ -41,5 +41,21 @@ describe('mapColorFor', () => {
   it('returns MAP_NO_DATA for no data, and a MAP_SCALE color otherwise', () => {
     expect(mapColorFor(0, 64)).toBe(MAP_NO_DATA);
     expect(MAP_SCALE).toContain(mapColorFor(32, 64));
+  });
+});
+
+describe('series colours', () => {
+  it('repeats proprietary shades but keeps colour + dash pairs unique', () => {
+    expect(seriesColor(6, false)).toBe(seriesColor(0, false));
+    const pairs = new Set(Array.from({ length: 12 }, (_, i) => `${seriesColor(i, false)}|${seriesDash(i)}`));
+    expect(pairs.size).toBe(12);
+    expect(DASHES).toHaveLength(6);
+  });
+});
+
+describe('academiaTint', () => {
+  it('is a solid tint of the licence colour, mixed towards the card', () => {
+    expect(academiaTint('#ff3350')).toBe(mix('#ff3350', PAGE, 0.52));
+    expect(academiaTint('#f2a900')).toMatch(/^#[0-9a-f]{6}$/);
   });
 });

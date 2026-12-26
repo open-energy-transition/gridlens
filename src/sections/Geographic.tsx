@@ -1,9 +1,13 @@
 import { useMemo } from 'react';
-import { Link } from '../lib/router';
+import { Link, slug } from '../lib/router';
+import { ArrowRight } from 'lucide-react';
+import { filtersToSearch } from '../lib/filterParams';
+import { OPEN_SOURCE, PROPRIETARY, swatch } from '../lib/colors';
+import type { Filters } from '../types';
 import { safe } from '../lib/filters';
 import { fromAtlasName, toAtlasName } from '../lib/countryAliases';
-import { countryCoverage, decisionMakers, LEVEL_INFO, LEVELS, nextStep, type Level } from '../lib/coverage';
-import CoverageBadge, { CoverageDetail } from '../components/common/CoverageBadge';
+import { countryCoverage, decisionMakers, LEVEL_INFO, LEVEL_MAP_FILL, LEVELS, nextStep, toolCoverages, type Level } from '../lib/coverage';
+import CoverageBadge, { CoverageDetail, LevelDot } from '../components/common/CoverageBadge';
 import WorldMap from '../components/charts/WorldMap';
 import MapLegend from '../components/charts/MapLegend';
 import Segmented from '../components/chart/Segmented';
@@ -16,9 +20,8 @@ import { useUrlState } from '../lib/urlState';
 
 type Metric = 'records' | 'tools' | 'coverage';
 
-/** Map fill per coverage level: Bronze stays faint so the thoroughly checked countries stand out. */
-const FILL_ALPHA: Record<Level, string> = { bronze: '55', silver: '80', gold: '99', diamond: 'b3' };
-const coverageFill = (level: Level) => `${LEVEL_INFO[level].color}${FILL_ALPHA[level]}`;
+/** Map fill per coverage level (solid metal tints, lighter = more coverage): Bronze stays faint so the checked countries stand out. */
+const coverageFill = (level: Level) => LEVEL_MAP_FILL[level];
 
 function CoverageLegend() {
   return (
@@ -44,12 +47,56 @@ export function ToolList({ tools }: { tools?: Map<string, number> }) {
       {list.slice(0, 8).map(([t, n]) => (
         <li key={t} className="flex items-center gap-2 text-ink-200">
           <ToolLogo name={t} size={16} />
-          <span className={`min-w-0 flex-1 truncate ${isOpenSource(t) ? 'text-brand-200' : ''}`}>{t}</span>
+          <span className={`min-w-0 flex-1 truncate ${isOpenSource(t) ? 'text-oss-500' : ''}`}>{t}</span>
           <span className="tabular text-ink-500">{n}</span>
         </li>
       ))}
-      {list.length > 8 && <li className="text-ink-500">+{list.length - 8} more</li>}
+      {list.length > 8 && <li className="text-ink-500">+{list.length - 8} more {list.length - 8 === 1 ? 'tool' : 'tools'}</li>}
     </ul>
+  );
+}
+
+/**
+ * Every tool used in a country, most projects first, for the pinned country panel: licence dot, logo, the tool's
+ * coverage ring and its projects; each row opens the tool page filtered to the country.
+ */
+function CountryTools({ country, tools, filters, levels }: {
+  country: string;
+  tools?: Map<string, number>;
+  filters: Filters;
+  levels: Map<string, Level>;
+}) {
+  const list = [...(tools ?? [])].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const query = filtersToSearch({ ...filters, country });
+  return (
+    <>
+      {list.length > 0 && (
+        <>
+          <p className="mt-3 flex justify-between text-[11px] text-ink-500" aria-hidden="true"><span>{list.length} {list.length === 1 ? 'tool' : 'tools'}</span><span>Projects</span></p>
+          <ul className="mt-1">
+            {list.map(([t, n]) => {
+              const level = levels.get(t);
+              return (
+                <li key={t} className="border-b border-ink-800/70 last:border-0">
+                  <Link href={`/tools/${slug(t)}${query}`} title={`${t} in ${country}: ${n} ${n === 1 ? 'project' : 'projects'}`}
+                    className="-mx-1.5 flex min-h-10 items-center gap-2 rounded-md px-1.5 text-ink-200 hover:bg-ink-800/60 hover:text-ink-50">
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={swatch(isOpenSource(t) ? OPEN_SOURCE : PROPRIETARY)}
+                      title={isOpenSource(t) ? 'Open source' : 'Proprietary'} />
+                    <ToolLogo name={t} size={16} />
+                    <span className="min-w-0 flex-1 truncate text-[13px]">{t}</span>
+                    {level && <span title={`${LEVEL_INFO[level].label} coverage for ${t}`} className="text-[13px]"><LevelDot level={level} /></span>}
+                    <span className="tabular w-8 shrink-0 text-right text-[13px] text-ink-100">{n.toLocaleString('en')}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      <Link href={`/projects${query}`} className="mt-3 flex min-h-10 items-center gap-1.5 text-[13px] text-ink-50 underline decoration-ink-500 underline-offset-4 hover:decoration-brand-500">
+        See all projects in {country}<ArrowRight size={14} className="shrink-0 text-ink-400" />
+      </Link>
+    </>
   );
 }
 
@@ -108,6 +155,8 @@ export default function Geographic() {
     return { valueByCountry: source, mapValueByAtlasName: atlasSource, maxValue: max, rows: rowList, multiCountryCount: mcCount, globalCount: gCount, atlasTools };
   }, [records, metric]);
 
+  const levels = useMemo(() => new Map(toolCoverages(catalogue).map((t) => [t.name, t.level])), [catalogue]);
+  const panel = (n: string) => <CountryTools country={fromAtlasName(n)} tools={atlasTools.get(n)} filters={filters} levels={levels} />;
   const unplaced = records.filter((r) => !r.countries.length && r.geo_scope !== 'global').length;
   const pick = (country: string) => setFilters({ ...filters, country: toggleValue(filters.country, country) });
 
@@ -137,10 +186,17 @@ export default function Geographic() {
                 const country = fromAtlasName(n);
                 const c = countryCoverage(country);
                 return <div className="mt-2 border-t border-ink-800 pt-2"><CoverageDetail what="country" coverage={c} decision={decisionMakers(country, catalogue)} next={nextStep('country', country, c, catalogue)} /></div>;
+              }}
+              panel={(n) => {
+                const country = fromAtlasName(n);
+                const c = countryCoverage(country);
+                return <><div className="pt-2"><CoverageDetail what="country" coverage={c} decision={decisionMakers(country, catalogue)} next={nextStep('country', country, c, catalogue)} /></div>{panel(n)}</>;
               }} />
           ) : (
             <WorldMap valueByCountry={mapValueByAtlasName} maxValue={maxValue} unit={metric === 'records' ? 'projects' : 'tools'}
-              details={(n) => <><p className="mt-1"><CoverageBadge what="country" coverage={countryCoverage(fromAtlasName(n))} /></p><ToolList tools={atlasTools.get(n)} /></>} selected={valuesOf(filters.country).map(toAtlasName)} />
+              details={(n) => <><p className="mt-1"><CoverageBadge what="country" coverage={countryCoverage(fromAtlasName(n))} /></p><ToolList tools={atlasTools.get(n)} /></>}
+              panel={(n) => <><p className="pt-2"><CoverageBadge what="country" coverage={countryCoverage(fromAtlasName(n))} /></p>{panel(n)}</>}
+              selected={valuesOf(filters.country).map(toAtlasName)} />
           )}
         </div>
         {metric === 'coverage' ? <CoverageLegend /> : <MapLegend maxValue={maxValue} unitLabel={metric === 'records' ? 'Projects' : 'Tools'} />}

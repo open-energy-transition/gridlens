@@ -12,6 +12,7 @@ import { DECISION_INFO, DECISION_TYPES, decisionsOf } from '../lib/insights';
 import { Link, slug } from '../lib/router';
 import { filtersToSearch } from '../lib/filterParams';
 import { ESTIMATED_YEAR, projectDate } from '../lib/dates';
+import { useGrowList } from '../lib/growList';
 
 /** Impact as dot size, as in the overview's field: the larger the dot, the closer to a real grid decision. */
 const IMPACT_DOT: Record<Impact, string> = { high: 'h-2.5 w-2.5', medium: 'h-[7px] w-[7px]', low: 'h-1 w-1' };
@@ -55,7 +56,7 @@ export function ProjectRow({ r }: { r: CatalogueRecord }) {
       <div className="flex items-center gap-4 sm:flex-col sm:items-end sm:gap-2">
         <ImpactMark impact={projectImpact(r)} />
         {r.sources[0]?.link && (
-          <a href={r.sources[0].archive || r.sources[0].link.trim()} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-brand-300 hover:text-brand-200">
+          <a href={r.sources[0].archive || r.sources[0].link.trim()} target="_blank" rel="noreferrer" className="source-link text-xs">
             Source <ArrowUpRight size={12} />
           </a>
         )}
@@ -83,7 +84,9 @@ export default function GridDecisions() {
   const chosen = valuesOf(filters.decision);
   const records = useMemo(() => all.filter((r) => decisionsOf(r).some(matcher(filters.decision))), [all, filters.decision]);
   const type = chosen.length === 1 ? chosen[0] : 'All';
-  const [shownParam, setShownParam] = useUrlState('decisions_n', String(PAGE));
+  // "Show more" adds rows under the last one read; the page does not scroll past them.
+  const { listRef: growRef, anchor: growAnchor } = useGrowList<HTMLUListElement>();
+  const [shownParam, setShownParam] = useUrlState('decisions_n', String(PAGE), { anchor: (v) => growAnchor(Number(v) > shown) });
   const shown = Math.max(PAGE, Number(shownParam) || PAGE);
   const setShown = (f: (n: number) => number) => setShownParam(String(f(shown)));
   const pick = (id: string) => { setFilters({ ...filters, decision: id === 'All' || (chosen.length === 1 && chosen[0] === id) ? 'All' : id }); setShownParam(String(PAGE)); };
@@ -100,7 +103,7 @@ export default function GridDecisions() {
     <ChartCard
       id="decisions"
       years
-      title="Grid decisions"
+      title="Grid decisions by type"
       description="Used or commissioned by a grid operator, utility, regulator or ministry; most consequential first."
     >
       {all.length === 0 ? (
@@ -115,13 +118,13 @@ export default function GridDecisions() {
             <p className="text-sm text-ink-400">{type !== 'All' ? DECISION_INFO[type]?.description : chosen.length ? `${chosen.length} kinds of decision, highest impact first.` : 'All projects, highest impact first.'}</p>
             <div className="flex gap-4">{IMPACT_ORDER.map((i) => <ImpactMark key={i} impact={i} />)}</div>
           </div>
-          <ul className="divide-y divide-ink-800/80">
+          <ul ref={growRef} className="divide-y divide-ink-800/80">
             {ranked.slice(0, shown).map((r) => <ProjectRow key={`${r.project_id}-${r.tool_name}`} r={r} />)}
           </ul>
           <div className="mt-2 flex flex-wrap gap-2">
             {shown < ranked.length && (
               <button type="button" onClick={() => setShown((n) => n + PAGE * 2)} className="h-9 rounded-full border border-ink-700 px-4 text-xs text-ink-300 hover:text-ink-50">
-                Show more ({ranked.length - shown} left)
+                Show more ({(ranked.length - shown).toLocaleString('en')} left)
               </button>
             )}
             <Link href={`/projects${filtersToSearch(filters)}`}
