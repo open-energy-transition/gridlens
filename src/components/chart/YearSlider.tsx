@@ -53,7 +53,7 @@ export function UndatedNote({ id, ignore = [], scope, className = 'mb-4' }: {
     <label className={`flex w-fit items-center gap-2 text-xs ${all ? 'text-ink-500' : 'cursor-pointer text-ink-400 hover:text-ink-200'} ${className}`}
       title={all ? 'All years are shown, so projects with an unknown year are counted too.' : undefined}>
       <input type="checkbox" checked={included} disabled={all} onChange={(e) => setFilters({ ...filters, undated: e.target.checked ? 'include' : 'exclude' })}
-        className="h-4 w-4 cursor-pointer rounded border-ink-600 bg-ink-900 accent-brand-500 disabled:cursor-default disabled:opacity-60" />
+        className="h-4 w-4 cursor-pointer rounded border-ink-600 bg-ink-900 accent-ink-50 disabled:cursor-default disabled:opacity-60" />
       Include {n.toLocaleString('en')} projects with an unknown year
     </label>
   );
