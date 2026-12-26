@@ -8,9 +8,10 @@ export const PAGES = [
   { path: '/ask', label: 'Ask', title: 'Ask · GridLens' },
   { path: '/about', label: 'Methodology', title: 'About & methodology · GridLens' },
   { path: '/about/changelog', label: 'Changelog', title: 'Changelog · GridLens' },
-  { path: '/about/fund', label: 'Fund coverage', title: 'Fund coverage · GridLens' },
+  { path: '/about/support', label: 'Support GridLens', title: 'Support GridLens · GridLens' },
   { path: '/about/contact', label: 'Contact', title: 'Contact · GridLens' },
   { path: '/about/legal', label: 'Legal & privacy', title: 'Legal & privacy · GridLens' },
+  { path: '/about/brand', label: 'Brand kit', title: 'Brand kit · GridLens' },
 ] as const;
 
 export type PagePath = (typeof PAGES)[number]['path'] | '/tools';
@@ -37,6 +38,9 @@ export function projectHref(projectId: string): string {
 /** Tool pages that moved when a tool was renamed; old links keep working. */
 const RENAMED_SLUGS: Record<string, string> = { 'digsilent-powerfactory': 'powerfactory' };
 
+/** Pages that moved; old links keep working (the old path is also prerendered, see vite.config.ts). */
+export const MOVED_PAGES: Record<string, string> = { '/about/fund': '/about/support' };
+
 export interface Route {
   page: PagePath;
   /** Tool profile: /tools/<slug>. */
@@ -53,7 +57,8 @@ export function goAsk(question: string) {
 
 /** Route for a path; unknown paths show the overview. */
 export function parsePath(pathname: string): Route {
-  const p = pathname.replace(/\/+$/, '') || '/';
+  const p0 = pathname.replace(/\/+$/, '') || '/';
+  const p = MOVED_PAGES[p0] ?? p0;
   const tool = p.match(/^\/tools\/([^/]+)$/);
   if (tool) return { page: '/tools', tool: RENAMED_SLUGS[tool[1]] ?? decodeURIComponent(tool[1]) };
   return PAGES.some((pg) => pg.path === p) ? { page: p as PagePath } : { page: '/' };
@@ -66,8 +71,37 @@ export function navigate(href: string) {
   window.history.pushState(null, '', href);
   listeners.forEach((l) => l());
   const hash = new URL(href, window.location.origin).hash.slice(1);
-  if (hash) requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView({ block: 'start' }));
+  if (hash) scrollToHash(hash);
   else window.scrollTo(0, 0);
+}
+
+/**
+ * Scroll to a section of a page that may still be loading (lazy page, charts after the catalogue): wait for the element,
+ * then keep it at the top while content above it grows, for up to 4 s or until the reader scrolls themselves.
+ */
+function scrollToHash(id: string) {
+  const until = performance.now() + 4000;
+  let placed: number | undefined;
+  let still = 0;
+  let stopped = false;
+  const stop = () => { stopped = true; };
+  const events = ['wheel', 'touchstart', 'keydown'] as const;
+  events.forEach((e) => window.addEventListener(e, stop, { once: true, passive: true }));
+  const done = () => events.forEach((e) => window.removeEventListener(e, stop));
+  const step = () => {
+    if (stopped || performance.now() > until) return done();
+    const el = document.getElementById(id);
+    if (el) {
+      const top = el.getBoundingClientRect().top;
+      if (placed === undefined || Math.abs(top - placed) > 1) {
+        el.scrollIntoView({ block: 'start' });
+        placed = el.getBoundingClientRect().top;
+        still = 0;
+      } else if (++still > 30) return done(); // half a second without moving
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 export function useRoute(): Route {

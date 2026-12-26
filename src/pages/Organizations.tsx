@@ -10,6 +10,8 @@ import { host } from '../sections/Providers';
 import ChartCard from '../components/chart/ChartCard';
 import ToolLogo from '../components/common/ToolLogo';
 import { useUrlState } from '../lib/urlState';
+import { useGrowList } from '../lib/growList';
+import { periodLabel } from '../lib/filters';
 
 const PAGE = 40;
 
@@ -32,7 +34,9 @@ function compare(a: OrgEntry, b: OrgEntry, key: SortKey): number {
 export default function Organizations() {
   const { records, filters, setFilters } = useChart('organizations', ['orgType']);
   const [q, setQ] = useUrlState('orgs_q', '');
-  const [limitParam, setLimitParam] = useUrlState('orgs_n', String(PAGE));
+  // "Show more" adds rows under the last one read; the page does not scroll past them.
+  const { listRef: growRef, anchor: growAnchor } = useGrowList<HTMLTableSectionElement>();
+  const [limitParam, setLimitParam] = useUrlState('orgs_n', String(PAGE), { anchor: (v) => growAnchor(Number(v) > limit) });
   const limit = Math.max(PAGE, Number(limitParam) || PAGE);
   const setLimit = (v: number | ((l: number) => number)) => setLimitParam(String(typeof v === 'function' ? v(limit) : v));
   const [sortParam, setSortParam] = useUrlState('orgs_sort', 'projects-desc');
@@ -53,6 +57,8 @@ export default function Organizations() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const all = useMemo(() => organizationDirectory(records), [records]);
+  // The years in every count's label: the default "Last 2 years" makes these numbers smaller than the home page's.
+  const years = periodLabel(filters.period);
   const types = valuesOf(filters.orgType);
   const isOn = (id: string) => (id === 'All' ? !types.length : types.includes(id));
   const matches = (o: OrgEntry) => !q || `${o.name} ${o.countries.join(' ')}`.toLowerCase().includes(q.toLowerCase());
@@ -72,7 +78,7 @@ export default function Organizations() {
     const first = SORTS.find((s) => s.key === key)!.desc;
     setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: first }));
   };
-  const select = 'h-10 w-full min-w-0 rounded-full border border-ink-700 bg-ink-900/60 px-3 text-sm text-ink-100 outline-none focus:border-brand-500';
+  const select = 'h-10 w-full min-w-0 rounded-full border border-ink-700 bg-ink-900/60 px-3 text-sm text-ink-100 outline-none focus:border-ink-50';
   const chip = (active: boolean) =>
     `rounded-full border px-3 py-1.5 text-sm transition-colors ${active ? 'border-ink-50 bg-ink-50 text-ink-950' : 'border-ink-700 text-ink-300 hover:border-ink-500'}`;
 
@@ -107,16 +113,17 @@ export default function Organizations() {
           <span className="sr-only">Search organizations</span>
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
           <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} placeholder="Search by name or country"
-            className="h-10 w-full rounded-full border border-ink-700 bg-ink-900/60 pl-9 pr-4 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500" />
+            className="h-10 w-full rounded-full border border-ink-700 bg-ink-900/60 pl-9 pr-4 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-ink-50" />
         </label>
-        <label className="sm:hidden">
+        {/* Full width on phones: the label carries the years and the count. */}
+        <label className="col-span-2 sm:hidden">
           <span className="sr-only">Type of organization</span>
           <select value={types.length === 1 ? types[0] : types.length ? 'several' : 'All'} onChange={(e) => pickGroup(e.target.value)} className={select}>
             {types.length > 1 && <option value="several" disabled>{types.length} types</option>}
-            {groups.map((g) => <option key={g.id} value={g.id}>{g.id === 'All' ? 'All types' : g.label} ({(count.get(g.id) ?? 0).toLocaleString('en')})</option>)}
+            {groups.map((g) => <option key={g.id} value={g.id}>{g.id === 'All' ? `All types, ${years}` : g.label} ({(count.get(g.id) ?? 0).toLocaleString('en')})</option>)}
           </select>
         </label>
-        <label className="md:hidden">
+        <label className="col-span-2 sm:col-span-1 md:hidden">
           <span className="sr-only">Sort</span>
           <select value={`${sort.key}:${sort.desc}`} onChange={(e) => { const [key, desc] = e.target.value.split(':'); setSort({ key: key as SortKey, desc: desc === 'true' }); }} className={select}>
             {SORTS.map((s) => <option key={s.key} value={`${s.key}:${s.desc}`}>{s.label}</option>)}
@@ -125,7 +132,7 @@ export default function Organizations() {
       </div>
 
       <div className="mt-6">
-        <ChartCard id="organizations" data={() => list.map((x) => ({ organization: x.name, type: orgGroupLabel(x.group), projects: x.projects, latest_year: x.latestYear ?? '', tools: x.tools.join('; '), countries: x.countries.join('; '), website: x.website }))} title={`${list.length.toLocaleString('en')} organizations`} years ignore={['orgType']}>
+        <ChartCard id="organizations" data={() => list.map((x) => ({ organization: x.name, type: orgGroupLabel(x.group), projects: x.projects, latest_year: x.latestYear ?? '', tools: x.tools.join('; '), countries: x.countries.join('; '), website: x.website }))} as="h2" title={`${list.length.toLocaleString('en')} organizations · ${years}`} years ignore={['orgType']}>
           <div className="overflow-hidden border-y border-ink-800/80">
             <table className="w-full text-sm">
               <thead className="hidden text-left text-xs text-ink-400 md:table-header-group">
@@ -138,7 +145,7 @@ export default function Organizations() {
                   <th className="px-4 py-3 font-normal">Link</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-ink-800/80">
+              <tbody ref={growRef} className="divide-y divide-ink-800/80">
                 {list.slice(0, limit).map((o) => {
                   const href = o.website || o.latestSource;
                   return (
@@ -161,7 +168,7 @@ export default function Organizations() {
                       <td className="tabular text-right text-ink-300 md:px-4 md:py-3">{o.projects}</td>
                       <td className="order-5 col-span-2 md:px-4 md:py-3">
                         {href && (
-                          <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-brand-300 hover:text-brand-200">
+                          <a href={href} target="_blank" rel="noreferrer" className="source-link text-xs">
                             {o.website ? host(o.website) : 'Latest source'} <ArrowUpRight size={12} />
                           </a>
                         )}
@@ -174,7 +181,7 @@ export default function Organizations() {
           </div>
           {list.length > limit && (
             <button type="button" onClick={() => setLimit((l) => l + PAGE * 2)} className="mt-4 h-10 rounded-full border border-ink-700 px-5 text-sm text-ink-300 hover:text-ink-50">
-              Show more ({list.length - limit} left)
+              Show more ({(list.length - limit).toLocaleString('en')} left)
             </button>
           )}
         </ChartCard>

@@ -9,7 +9,7 @@ import { checkedCountries, countByLevel, LEVEL_INFO, LEVELS, STALE_MONTHS, toolC
 import { LevelDot } from '../components/common/CoverageBadge';
 
 const REPO = 'https://github.com/open-energy-transition/gridlens';
-const a = 'text-brand-300 hover:text-brand-200';
+const a = 'text-ink-50 underline decoration-ink-500 underline-offset-2 hover:decoration-brand-500';
 
 const CONTENTS = [
   ['purpose', 'About'],
@@ -133,7 +133,7 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
               <div className="hidden grid-cols-[7rem_1fr_1fr] gap-4 py-2 text-xs text-ink-500 sm:grid"><span>Level</span><span>Country</span><span>Tool</span></div>
               {LEVELS.map((l) => (
                 <div key={l} className="grid grid-cols-1 gap-1 py-3 text-sm sm:grid-cols-[7rem_1fr_1fr] sm:gap-4">
-                  <span className="inline-flex items-center gap-2 text-ink-100"><LevelDot level={l} size={10} />{LEVEL_INFO[l].label}</span>
+                  <span className="inline-flex items-baseline gap-2 text-ink-100"><LevelDot level={l} size={10} />{LEVEL_INFO[l].label}</span>
                   <p><span className="text-xs text-ink-500 sm:hidden">Country · </span>{LEVEL_INFO[l].country}</p>
                   <p><span className="text-xs text-ink-500 sm:hidden">Tool · </span>{LEVEL_INFO[l].tool}</p>
                 </div>
@@ -145,7 +145,7 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
               review its own tool (<a className={a} href={`${REPO}/issues/new?template=verify_coverage.yml`} target="_blank" rel="noreferrer">review a country or tool</a>).
             </p>
             <p>
-              <strong>Funding and independence.</strong> Searches and reviews can be <Link className={a} href="/about/fund">funded</Link>.
+              <strong>Funding and independence.</strong> Searches and reviews can be <Link className={a} href="/about/support">funded</Link>.
               Funding pays for work, not for a level: the level follows these rules, funders have no say over which projects are
               found or kept, and they are named next to what they funded.
             </p>
@@ -155,7 +155,7 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
             </p>
             <ul className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
               {checked.map((c) => (
-                <li key={c.name} className="flex items-center gap-2"><LevelDot level={c.level} />{c.name}</li>
+                <li key={c.name} className="flex items-baseline gap-2"><LevelDot level={c.level} />{c.name}</li>
               ))}
             </ul>
           </Block>

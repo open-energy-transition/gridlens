@@ -13,7 +13,7 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-const a = 'text-brand-300 hover:text-brand-200';
+const a = 'text-ink-50 underline decoration-ink-500 underline-offset-2 hover:decoration-brand-500';
 
 /** Imprint, privacy, disclaimer, trademarks and the correction process. */
 export default function Legal() {
