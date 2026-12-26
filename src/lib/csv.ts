@@ -28,6 +28,8 @@ const ALL_COLUMNS: (keyof CatalogueRecord)[] = [
   'why_it_supports_the_claim',
   'notes',
   'dataset_origin',
+  'llm_search',
+  'llm_review',
 ];
 
 /** Lists become "a; b"; organizations "Name (role)"; sources their link. */

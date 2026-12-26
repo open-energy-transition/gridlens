@@ -98,6 +98,11 @@ export default function ProjectFocus({ project: r, onClose }: { project: Catalog
           </li>
         ))}
       </ol>
+      {!!(r.llm_search?.length || r.llm_review?.length) && (
+        <p className="mt-4 text-xs text-ink-500">
+          Found with: {r.llm_search?.join(', ') || 'unknown'} · Checked with: {r.llm_review?.join(', ') || 'unknown'}
+        </p>
+      )}
       <p className="mt-2 text-xs text-ink-500">
         <span className="tabular">{r.project_id}</span>
         {' · '}

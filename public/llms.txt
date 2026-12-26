@@ -23,6 +23,7 @@ How to answer questions from the data: count and list only what is in the data f
 - `evidence_strength`: HIGH (the organization's own document), MEDIUM (vendor case study or third-party mention), LOW (indirect, including joint studies that do not say which partner ran the tool)
 - `source_group`: `academic` or `industry`
 - `sources`: list of `{title, date, link, quote, source_type, archive}`; `quote` is copied verbatim from the source, `archive` is an archive.org copy when the link is dead
+- `llm_search`, `llm_review`: the language models used for the project's search and for its review. Sources are found and checked with large language models (open-weight models run on our own hardware and commercial models); a script checks each quote against its source where the page can be read
 
 ## Pages
 

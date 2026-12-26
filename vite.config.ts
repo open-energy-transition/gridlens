@@ -33,7 +33,7 @@ const PAGE_NAMES: Record<string, string> = {
  * they are content-hashed assets (cached for good), in dev they are served from memory.
  * Keep DETAIL_FIELDS in step with `src/lib/catalogueData.ts` (defaults for records without their details yet).
  */
-const DETAIL_FIELDS = ['sources', 'notes', 'use_case', 'exact_snippet_or_quote', 'why_it_supports_the_claim', 'summary', 'source_link', 'official_website', 'dataset_origin', 'source_title', 'source_type', 'source_date']
+const DETAIL_FIELDS = ['sources', 'notes', 'use_case', 'exact_snippet_or_quote', 'why_it_supports_the_claim', 'summary', 'source_link', 'official_website', 'dataset_origin', 'source_title', 'source_type', 'source_date', 'llm_search', 'llm_review']
 
 function catalogueSplitPlugin(): Plugin {
   const ID = 'virtual:catalogue'

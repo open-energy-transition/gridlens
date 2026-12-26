@@ -4,6 +4,7 @@ from unittest import mock
 
 import audit_dataset as ad
 import check_evidence as ce
+import sync_dataset as sd
 
 
 class Evidence(unittest.TestCase):
@@ -100,3 +101,18 @@ class Audit(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Provenance(unittest.TestCase):
+    def test_project_lists_every_model_of_its_rows_local_first(self):
+        rows = [{"llm_search": ["Claude Opus 5.5"]}, {"llm_search": ["Qwen4-35B-A3B (local)"]}, {}]
+        self.assertEqual(sd.llm_union(rows, "llm_search"), ["Qwen4-35B-A3B (local)", "Claude Opus 5.5"])
+
+    def test_local_only_search_and_review(self):
+        rows = [{"llm_search": ["Qwen4-35B-A3B (local)"], "llm_review": ["Qwen4-35B-A3B (local)"]}]
+        self.assertEqual(sd.llm_union(rows, "llm_review"), ["Qwen4-35B-A3B (local)"])
+
+    def test_unknown_only_when_nothing_else_is_known(self):
+        self.assertEqual(sd.llm_union([{}], "llm_review"), ["unknown"])
+        self.assertEqual(sd.llm_union([{"llm_review": ["unknown"]}, {"llm_review": ["Claude Opus 5.5"]}], "llm_review"),
+                         ["Claude Opus 5.5"])

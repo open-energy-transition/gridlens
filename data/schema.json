@@ -15,7 +15,9 @@
     "source_url",
     "why_it_supports_the_claim",
     "status",
-    "historical_or_current"
+    "historical_or_current",
+    "llm_search",
+    "llm_review"
   ],
   "additionalProperties": false,
   "properties": {
@@ -182,6 +184,18 @@
     "batch_id": {
       "type": "string",
       "description": "Free-text provenance tag for which research pass/session found this row, e.g. 'weekly_llm_scan_2027w03'. Shown to end users as the record's dataset origin."
+    },
+    "llm_search": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "enum": ["Qwen3.8-27B (local)", "Qwen3.6-35B-A3B (local)", "Qwen4-35B-A3B (local)", "Claude Opus 5.5", "none", "unknown"]},
+      "description": "Language model(s) that found the source and extracted this row. 'none' = found by a person; 'unknown' = not recorded (older imports). Add a new model to the enum when a pass uses one."
+    },
+    "llm_review": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "enum": ["Qwen3.8-27B (local)", "Qwen3.6-35B-A3B (local)", "Qwen4-35B-A3B (local)", "Claude Opus 5.5", "none", "unknown"]},
+      "description": "Language model(s) that checked this row against its source (validator, blind source review, final review, source audit). A script also checks each quote against its source where the page can be read."
     },
     "summary": {
       "type": "string",

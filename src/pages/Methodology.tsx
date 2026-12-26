@@ -107,9 +107,11 @@ export default function Methodology({ catalogue }: { catalogue: CatalogueRecord[
               <li>Each tool page shows when its projects were last searched.</li>
             </List>
             <p>
-              The searches are run by open-weight language models hosted on our own hardware, following a published{' '}
+              Sources are found and checked with large language models (open-weight models run on our own hardware and
+              commercial models), following a published{' '}
               <a className={a} href={`${REPO}/blob/main/research/RESEARCH_PLAYBOOK.md`} target="_blank" rel="noreferrer">research playbook</a>.
-              Only public sources are used.
+              Each entry names the models used for its search and its review (shown on each project and in the downloads),
+              and a script checks each quote against its source where the page can be read. Only public sources are used.
             </p>
           </Block>
 
