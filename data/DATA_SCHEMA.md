@@ -91,6 +91,7 @@ explanation of *why*.
 | `project_title` | no | A human-readable title for the project/study. Falls back to `source_title` of the lead row. |
 | `study_countries` | no | Country labels the study models (a multi-country regional study). Distinct from `country_label` which is the organization's home country. |
 | `study_year` | no | Year of the study or decision, when known. Without it the app uses the latest year in `source_date`, the source URL path or the project title. |
+| `study_date` | no | Date of the study as precise as the source gives it: `YYYY`, `YYYY-MM` or `YYYY-MM-DD` (publication or completion, not a page update). Takes precedence over `study_year` and gives the project's date in the app. |
 | `year_estimated` | no | `true` when `study_year` is an estimate (first web-archive capture of the document, base years or other content cues), not a printed date; `notes` give the basis (`Estimated year: <YYYY> (<how>: <evidence>)`). The app uses it only when no source gives a year and shows it as "≈2021". |
 | `study_region` | no | Region a multi-country or global study covers, e.g. `European Union`, `Europe`, `Global`. Filtering by a country in that region includes the study. |
 | `geo_scope` | no | Geographic scope of the study: `national` (one country), `multi_country` (regional or multiple countries), `global` (worldwide). Auto-derived from `country_label` if not set. |

@@ -1,28 +1,21 @@
 # Deploying GridLens
 
-GridLens is a fully static, client-side app (no backend, no environment
-variables, no secrets) — `npm run build` produces a `dist/` folder that can
-be served from literally any static host. There's no one "correct" way to
-deploy it; pick whichever of these fits:
+GridLens is a static, client-side app (no backend, no environment variables,
+no secrets): `npm run build` produces a `dist/` folder that any static host
+can serve.
 
-## GitHub Pages with a custom domain (gridlens.org) — this repo's actual setup
-
-This is how gridlens.org is actually deployed, not a generic template:
+## gridlens.org (GitHub Pages)
 
 1. `.github/workflows/deploy.yml` builds `dist/` (job `build`) and deploys it
    to GitHub Pages (job `deploy`) on every push to `main`, or by hand via
    "Run workflow". If only the deploy fails, "Re-run failed jobs" reuses
    the build.
-2. `public/CNAME` contains `gridlens.org` (already in this repo) — Vite
-   copies anything in `public/` into `dist/` unchanged, so GitHub Pages
-   picks up the custom domain automatically from the deployed artifact.
-3. One-time manual step (repo admin, GitHub UI): Settings → Pages → set
-   **Source** to "GitHub Actions", and under **Custom domain** confirm/set
-   it to `gridlens.org`, then check "Enforce HTTPS" once DNS has propagated
-   (see below — HTTPS can't be enforced until the DNS records resolve).
-4. DNS records to add wherever `gridlens.org` is registered (Squarespace
-   Domains, in this case) — `gridlens.org` is an apex/root domain, so it
-   needs **A records**, not a CNAME (CNAME isn't valid at the zone apex):
+2. `public/CNAME` contains `gridlens.org`; Vite copies `public/` into
+   `dist/` unchanged, so Pages picks up the custom domain from the artifact.
+3. One-time repo setting (admin): Settings → Pages → **Source** "GitHub
+   Actions", **Custom domain** `gridlens.org`, then "Enforce HTTPS" once DNS
+   resolves.
+4. DNS at the registrar (an apex domain, so A records, not a CNAME):
 
    | Type | Host | Value |
    |---|---|---|
@@ -30,46 +23,21 @@ This is how gridlens.org is actually deployed, not a generic template:
    | A | @ | 185.199.109.153 |
    | A | @ | 185.199.110.153 |
    | A | @ | 185.199.111.153 |
-   | AAAA (optional, IPv6) | @ | 2606:50c0:8000::153 |
-   | AAAA (optional, IPv6) | @ | 2606:50c0:8001::153 |
-   | AAAA (optional, IPv6) | @ | 2606:50c0:8002::153 |
-   | AAAA (optional, IPv6) | @ | 2606:50c0:8003::153 |
+   | AAAA (optional) | @ | 2606:50c0:8000::153, 2606:50c0:8001::153, 2606:50c0:8002::153, 2606:50c0:8003::153 |
+   | CNAME (optional) | www | open-energy-transition.github.io |
 
-   If you also want `www.gridlens.org` to work, add a CNAME record for host
-   `www` pointing to `open-energy-transition.github.io` (GitHub will
-   redirect it to the apex domain once the custom domain is confirmed).
+   Check with `dig gridlens.org +noall +answer`.
 
-5. DNS propagation typically takes anywhere from a few minutes to a few
-   hours. Check with `dig gridlens.org +noall +answer` — once it resolves
-   to the four IPs above, the GitHub Pages "Enforce HTTPS" checkbox becomes
-   available (GitHub provisions the TLS certificate automatically via
-   Let's Encrypt once it can verify the domain).
+## Other hosts
 
-## Other static hosts (generic, for reference)
+Build command `npm run build`, output directory `dist`, no environment
+variables. Serving from a sub-path (`<org>.github.io/gridlens/`) needs
+`base: '/gridlens/'` in `vite.config.ts`.
 
-### Vercel / Netlify / Cloudflare Pages (also free tier, zero config)
+## Publishing a dataset update
 
-All three auto-detect a Vite project. Point them at this repo, build
-command `npm run build`, output directory `dist`. No environment variables
-needed.
-
-### Any other static host / CDN
-
-```bash
-npm run build
-# upload the contents of dist/ to your host of choice
-```
-
-### GitHub Pages without a custom domain (`<org>.github.io/gridlens/`)
-
-If serving from the default `github.io` project-page path instead of a
-custom domain, add `base: '/gridlens/'` to `vite.config.ts`'s
-`defineConfig` — otherwise asset paths will 404. Not needed for the
-gridlens.org custom-domain setup above, since that serves from the root.
-
-## What does NOT need to change between environments
-
-Nothing — the dataset (`src/data/catalogue.json`) is bundled into the
-build at build time, not fetched from an API at runtime. A new deploy is
-required to publish a dataset update (run `npm run sync-data`, commit, then
-redeploy) — there's no live database to update separately.
+The data is part of the build: `vite.config.ts` turns
+`src/data/catalogue.json` into content-hashed JSON files in `dist/assets/`
+and prerenders the home page's headline numbers from it. A dataset change
+goes live when it is merged to `main` (after `npm run sync-data`); there is
+no database to update separately.
