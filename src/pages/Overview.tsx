@@ -1,14 +1,13 @@
 import BrushDots from '../components/common/BrushDots';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { CatalogueRecord } from '../types';
 import { Link, slug as toolSlug } from '../lib/router';
-import { openGrowth } from '../lib/insights';
-import { catalogueUpdated, isOpenSource } from '../lib/tools';
+import { catalogueUpdated } from '../lib/tools';
 import { checkedCountries, countByLevel, LEVEL_INFO, LEVELS, toolCoverages, type Level } from '../lib/coverage';
 import { LevelDot } from '../components/common/CoverageBadge';
 import { formatDate } from '../lib/dates';
-import { OPEN_SOURCE, PROPRIETARY } from '../lib/colors';
+import { OPEN_SOURCE, PROPRIETARY, swatch } from '../lib/colors';
 import AdoptionRanking from '../components/common/AdoptionRanking';
 import changelog from '../data/changelog.json';
 import PurposeMatrix from '../sections/PurposeMatrix';
@@ -18,8 +17,11 @@ import GridDecisions from '../sections/GridDecisions';
 import Builders from '../sections/Builders';
 import AskBox from '../components/common/AskBox';
 import DotField from '../components/common/DotField';
-import { usersOf } from '../lib/orgTypes';
+import { heroFacts, recentProjects, summaryRecords, type Summary } from '../lib/summary';
 import { TIMELINE_FROM } from '../lib/timeline';
+import HeroStats from '../components/common/HeroStats';
+import { unitLabel } from '../lib/dots';
+
 
 const THIS_YEAR = new Date().getFullYear();
 
@@ -43,8 +45,8 @@ function CoverageStats({ catalogue }: { catalogue: CatalogueRecord[] }) {
   const countries = checkedCountries();
   if (!updated) return null;
   const counts = (items: { level: Level }[]) => countByLevel(items).reverse().map(({ level, count }) => (
-    <span key={level} className="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap">
-      <LevelDot level={level} /><span className="tabular text-ink-100">{count}</span> {LEVEL_INFO[level].label}
+    <span key={level} className="ml-2 whitespace-nowrap">
+      <LevelDot level={level} className="mr-1.5" /><span className="tabular text-ink-100">{count}</span> {LEVEL_INFO[level].label}
     </span>
   ));
   // One list per level, A–Z, under a "Gold · 16" heading, so the level does not rest on colour alone.
@@ -53,7 +55,7 @@ function CoverageStats({ catalogue }: { catalogue: CatalogueRecord[] }) {
       const of = items.filter((i) => i.level === l).sort((x, y) => x.name.localeCompare(y.name));
       return (
         <div key={l} className="mt-3">
-          <p className="flex items-center gap-2 text-xs text-ink-300"><LevelDot level={l} />{LEVEL_INFO[l].label}<span className="tabular text-ink-500">{of.length}</span></p>
+          <p className="flex items-baseline gap-2 text-xs text-ink-300"><LevelDot level={l} />{LEVEL_INFO[l].label}<span className="tabular text-ink-500">{of.length}</span></p>
           <ul className="mt-1 grid grid-cols-2 gap-x-6 sm:grid-cols-3">{of.map((i) => <li key={i.name} className="truncate border-b border-ink-800/70 py-1 text-xs text-ink-200">{row(i)}</li>)}</ul>
         </div>
       );
@@ -69,81 +71,65 @@ function CoverageStats({ catalogue }: { catalogue: CatalogueRecord[] }) {
         <span className="hidden text-ink-200 underline decoration-ink-600 underline-offset-4 group-open:inline-block">Hide</span>
       </summary>
       <div className="mt-2 grid gap-x-10 lg:grid-cols-2">
-        <div>{grouped(tools, (t) => <Link href={`/tools/${toolSlug(t.name)}`} className="hover:text-brand-200">{t.name}</Link>)}</div>
+        <div>{grouped(tools, (t) => <Link href={`/tools/${toolSlug(t.name)}`} className="hover:underline hover:decoration-brand-500 underline-offset-2">{t.name}</Link>)}</div>
         <div>
           {grouped(countries, (c) => c.name)}
           <p className="mt-3 text-xs text-ink-500">Every other country: Bronze.{' '}
             <Link href="/about#coverage" className="whitespace-nowrap text-ink-300 underline decoration-ink-600 underline-offset-4 hover:text-ink-50">How the levels work</Link>{sep}
-            <Link href="/about/fund" className="whitespace-nowrap text-ink-300 underline decoration-ink-600 underline-offset-4 hover:text-ink-50">Fund coverage</Link></p>
+            <Link href="/about/support" className="whitespace-nowrap text-ink-300 underline decoration-ink-600 underline-offset-4 hover:text-ink-50">Support GridLens</Link></p>
         </div>
       </div>
     </details>
   );
 }
 
-export default function Overview({ catalogue }: { catalogue: CatalogueRecord[] }) {
+const NONE: CatalogueRecord[] = [];
+
+/**
+ * The overview. Until the catalogue is in (`null`), the hero is drawn from the summary inlined into the page (stats
+ * and dot field; also prerendered into the HTML at build time), or with empty placeholders without one; nothing below.
+ */
+export default function Overview({ catalogue: loaded, summary = null }: { catalogue: CatalogueRecord[] | null; summary?: Summary | null }) {
+  const catalogue = loaded ?? NONE;
   // The headline and the dot field cover the same window as the timelines: the last 10 years, dated projects only.
-  const recent = useMemo(() => catalogue.filter((r) => r.year && r.year >= TIMELINE_FROM), [catalogue]);
-  const facts = useMemo(() => {
-    const orgs = new Set(recent.flatMap((r) => usersOf(r.organizations).map((o) => o.name)));
-    return {
-      projects: recent.length,
-      countries: new Set(recent.flatMap((r) => r.countries)).size,
-      organizations: orgs.size,
-      tools: new Set(recent.map((r) => r.tool_name)).size,
-      openTools: new Set(recent.filter((r) => isOpenSource(r.tool_name)).map((r) => r.tool_name)).size,
-      open: openGrowth(catalogue, THIS_YEAR - 1),
-    };
-  }, [catalogue, recent]);
+  const recent = useMemo(() => recentProjects(catalogue, TIMELINE_FROM), [catalogue]);
+  const facts = useMemo(() => (loaded ? heroFacts(catalogue, recent, THIS_YEAR) : summary?.facts ?? null), [loaded, catalogue, recent, summary]);
+  // Before the index: the same field drawn from the summary's stand-ins (not interactive yet).
+  const standIns = useMemo(() => (summary ? summaryRecords(summary) : []), [summary]);
   const updated = catalogueUpdated();
+  // What one hero dot stands for: picked by the field from its size (4 while that gives pleasant dots).
+  const [heroUnit, setHeroUnit] = useState(4);
 
   return (
     <div className="space-y-8 pt-8 md:space-y-10 md:pt-12">
       <div>
-        <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center">
-          <header>
+        <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
+          <header className="lg:sticky lg:top-24 lg:pt-16">
             <h1 className="font-display text-[2.6rem] leading-[1.14] sm:leading-[1.08] text-ink-50 sm:text-6xl 2xl:text-[4.25rem]">
-              Which tools model the grid, <span className="dotted italic">who uses them</span>, and for which decisions.
+              Which tools model the grid, <span className="dotted headline-em">who uses them</span>, and for which decisions.
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-300">
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-300 md:max-w-none lg:max-w-xl">
               GridLens collects public evidence of the energy system models used by grid operators, utilities,
               regulators, consultancies and researchers.
             </p>
             <AskBox variant="hero" />
-            <dl className="mt-8 flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-400">
-              {[
-                [facts.projects.toLocaleString('en'), 'projects'],
-                [facts.organizations.toLocaleString('en'), 'organizations'],
-                [facts.countries, 'countries'],
-                [`${facts.tools}`, `tools, ${facts.openTools} open source`],
-              ].map(([v, l]) => (
-                <div key={l} className="flex items-baseline gap-1.5">
-                  <dd className="font-mono text-base text-ink-50">{v}</dd>
-                  <dt>{l}</dt>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-1 text-sm text-ink-500">{TIMELINE_FROM}–{THIS_YEAR}{updated && <>, updated {formatDate(updated)}</>}</p>
-            {facts.open.count > 0 && (
-              <p className="mt-3 text-sm text-ink-400">
-                <span className="font-mono text-brand-300">{facts.open.count.toLocaleString('en')}</span> open-source projects in {THIS_YEAR - 1}
-                {facts.open.times !== null && <>, {facts.open.times.toFixed(1)}× as many as in {THIS_YEAR - 6}</>}.{' '}
-                <a href="#momentum" className="text-ink-200 underline decoration-ink-600 underline-offset-4 hover:decoration-brand-500">See the trend</a>
-              </p>
-            )}
+            {/* What GridLens tracks: right after the intro and the question box, before the dot clouds, at every width. */}
+            <HeroStats facts={facts} fromYear={TIMELINE_FROM} toYear={THIS_YEAR} updated={updated ? formatDate(updated) : undefined} />
           </header>
-          <figure className="min-w-0">
-            <DotField catalogue={recent} className="h-[470px] sm:h-[540px] lg:h-[600px]" />
+          <div className="min-w-0">
+          <figure>
+            <DotField catalogue={loaded ? recent : standIns} interactive={!!loaded} onUnit={setHeroUnit} className="h-[470px] sm:h-[540px] lg:h-[600px]" />
             <figcaption className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-400">
-              <span className="basis-full text-ink-300">Every project from {TIMELINE_FROM} to {THIS_YEAR}, one dot each, oldest at the centre of its tool’s disc.</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: OPEN_SOURCE }} />Open source</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: PROPRIETARY }} />Proprietary</span>
+              <span className="basis-full text-ink-300">Every project from {TIMELINE_FROM} to {THIS_YEAR}, {unitLabel(heroUnit, 'project')}, oldest at the centre of its tool’s disc.</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={swatch(OPEN_SOURCE)} />Open source</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={swatch(PROPRIETARY)} />Proprietary</span>
               <span className="flex items-center gap-1.5" title="Larger dots: projects used or commissioned by a grid operator, utility, regulator or ministry.">
                 <span className="h-1 w-1 rounded-full bg-ink-300" /><span className="h-1.5 w-1.5 rounded-full bg-ink-300" /><span className="h-2 w-2 rounded-full bg-ink-300" />
                 Impact
               </span>
             </figcaption>
           </figure>
+          </div>
         </div>
       </div>
 
@@ -163,9 +149,10 @@ export default function Overview({ catalogue }: { catalogue: CatalogueRecord[] }
             </li>
           ))}
         </ol>
-        <CoverageStats catalogue={catalogue} />
+        {loaded && <CoverageStats catalogue={catalogue} />}
       </section>
 
+      {loaded && <>
       <Section id="adoption" title="Adoption">
         <div className="space-y-8">
           <div id="momentum" className="scroll-mt-20"><MomentumLicence /></div>
@@ -175,7 +162,7 @@ export default function Overview({ catalogue }: { catalogue: CatalogueRecord[] }
       </Section>
       <Section id="map" title="Where"><Geographic /></Section>
       <Section id="purpose" title="Tools by purpose"><PurposeMatrix /></Section>
-      <Section id="decisions" title="Grid decisions"><GridDecisions /></Section>
+      <Section id="decisions" title="Decisions"><GridDecisions /></Section>
       <Section id="builders" title="Who builds open source"><Builders /></Section>
 
       <BrushDots wide className="mx-auto" />
@@ -193,6 +180,7 @@ export default function Overview({ catalogue }: { catalogue: CatalogueRecord[] }
           </Link>
         ))}
       </nav>
+      </>}
     </div>
   );
 }

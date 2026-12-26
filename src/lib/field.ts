@@ -1,10 +1,10 @@
-// Layout of the overview's dot field: every project is one dot, and each tool's dots are packed into a
-// disc (a sunflower spiral, oldest project at the centre), so a tool's disc area is its number of projects.
+// Layout of the overview's dot field: every dot stands for up to N projects (N picked by `autoDots`), and each tool's dots are packed
+// into a disc (a sunflower spiral, oldest projects at the centre), so a tool's disc area follows its projects.
 
 export interface FieldGroup {
   /** Tool name. */
   name: string;
-  /** Number of dots (projects). */
+  /** Number of dots (a tool's projects in chunks of N, rounded up). */
   n: number;
   /** Width in px the label under the disc needs. */
   labelW: number;
@@ -55,6 +55,12 @@ function collide(a: Disc, b: Disc, gap: number): boolean {
   const lb = labelBox(b);
   if (boxHitsCircle(la, b.x, b.y, b.r + gap / 2) || boxHitsCircle(lb, a.x, a.y, a.r + gap / 2)) return true;
   return la.x0 < lb.x1 + 4 && lb.x0 < la.x1 + 4 && la.y0 < lb.y1 + 2 && lb.y0 < la.y1 + 2;
+}
+
+/** The same discs with a smaller spiral step (centres kept): used when dots would be larger than wanted. */
+export function shrinkField(layout: FieldLayout, step: number): FieldLayout {
+  if (step >= layout.step) return layout;
+  return { step, discs: layout.discs.map((d) => ({ ...d, r: step * Math.sqrt(d.n) + step * 0.6 })) };
 }
 
 /**
