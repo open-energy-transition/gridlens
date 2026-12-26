@@ -7,12 +7,12 @@ import { afterGrow } from './heroGate';
  * (`DETAIL_FIELDS`, same list as the `catalogue-split` plugin in vite.config.ts). Until the details are in, a record
  * has empty values for them, so nothing breaks; they are then written into the same record objects.
  */
-export const DETAIL_FIELDS = ['sources', 'notes', 'use_case', 'exact_snippet_or_quote', 'why_it_supports_the_claim', 'summary', 'source_link', 'official_website', 'dataset_origin', 'source_title', 'source_type', 'source_date'] as const;
+export const DETAIL_FIELDS = ['sources', 'notes', 'use_case', 'exact_snippet_or_quote', 'why_it_supports_the_claim', 'summary', 'source_link', 'official_website', 'dataset_origin', 'source_title', 'source_type', 'source_date', 'llm_search', 'llm_review'] as const;
 type DetailField = (typeof DETAIL_FIELDS)[number];
 
 /** Empty stand-ins for the detail fields of a record whose details are not loaded yet. */
 export function withDetailDefaults<T extends Record<string, unknown>>(r: T): T & Pick<CatalogueRecord, DetailField> {
-  const empty = Object.fromEntries(DETAIL_FIELDS.map((k) => [k, k === 'sources' ? [] : ''])) as unknown as Pick<CatalogueRecord, DetailField>;
+  const empty = Object.fromEntries(DETAIL_FIELDS.map((k) => [k, k === 'sources' || k.startsWith('llm_') ? [] : ''])) as unknown as Pick<CatalogueRecord, DetailField>;
   return Object.assign(empty, r);
 }
 

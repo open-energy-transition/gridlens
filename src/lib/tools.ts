@@ -39,13 +39,6 @@ export const LICENSE_LABELS: Record<string, string> = {
   proprietary: 'Proprietary',
 };
 
-/** The tools by when they were last searched, oldest first; never-searched tools first of all. */
-export function searchFreshness(tools: ToolInfo[] = TOOLS): { name: string; lastSearched?: string }[] {
-  return tools
-    .map((t) => ({ name: t.name, lastSearched: t.last_searched }))
-    .sort((a, b) => (a.lastSearched ?? '').localeCompare(b.lastSearched ?? '') || a.name.localeCompare(b.name));
-}
-
 /** The most recent search of any tool or country (organization by organization): when the catalogue was last updated. */
 const COUNTRY_SEARCHES = Object.values((coverageData as { countries: Record<string, { searched: string }> }).countries).map((c) => c.searched);
 export function catalogueUpdated(tools: ToolInfo[] = TOOLS, countries: string[] = COUNTRY_SEARCHES): string | undefined {

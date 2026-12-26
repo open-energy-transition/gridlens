@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use GridLens or its dataset, please cite it as below."
+title: "GridLens: public evidence of the energy system models used for grid decisions"
+type: dataset
+authors:
+  - name: "Open Energy Transition"
+    website: "https://openenergytransition.org/"
+url: "https://gridlens.org"
+repository-code: "https://github.com/open-energy-transition/gridlens"
+license:
+  - CC-BY-4.0
+  - MIT
+abstract: >-
+  GridLens collects public evidence of the energy system models used by grid
+  operators, utilities, regulators, consultancies and researchers: projects per
+  tool, with the organizations, countries, grid decision and a source with a
+  verbatim quote. The dataset is under CC BY 4.0, the code under MIT.
+keywords:
+  - energy system modelling
+  - power system modelling
+  - grid planning
+  - open data
+  - energy transition

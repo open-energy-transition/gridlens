@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogueRecord, ProjectOrg } from '../types';
-import { openGrowth, openShare, organizationDirectory, projectsPerYear, projectsPerYearByTool, purposeMatrix, serviceProviders, toolStats } from './insights';
+import { openGrowth, organizationDirectory, projectsPerYear, projectsPerYearByTool, purposeMatrix, serviceProviders } from './insights';
 import { parsePath, slug } from './router';
 
 const org = (name: string, institution_category: string, extra: Partial<ProjectOrg> = {}): ProjectOrg =>
@@ -38,13 +38,11 @@ describe('purposeMatrix', () => {
   });
 });
 
-describe('projectsPerYear and openShare', () => {
+describe('projectsPerYear', () => {
   it('splits dated projects by licence and skips undated ones', () => {
     const y = projectsPerYear(data, 2019, 2025);
     expect(y[0]).toEqual({ year: 2019, open: 0, proprietary: 1 });
     expect(y[6]).toEqual({ year: 2025, open: 1, proprietary: 0 });
-    expect(openShare(data, 2024, 2025)).toBe(1);
-    expect(openShare(data, 2000, 2001)).toBeNull();
   });
 
   it('counts a year’s open-source projects and compares them with five years earlier only when there are more', () => {
@@ -92,14 +90,6 @@ describe('serviceProviders', () => {
     expect(serviceProviders(data).map((o) => o.name)).toEqual(['Open Energy Transition']);
     expect(serviceProviders(data, { tool: 'PLEXOS' })).toEqual([]);
     expect(serviceProviders(data, { openOnly: true }).map((o) => o.name)).toEqual(['Open Energy Transition']);
-  });
-});
-
-describe('toolStats', () => {
-  it('counts organizations, decision-makers and recent projects per tool', () => {
-    const s = toolStats(data, 2026).find((t) => t.name === 'PyPSA')!;
-    expect(s).toMatchObject({ projects: 2, organizations: 3, decisionMakers: 1, gridOperators: 1, recentProjects: 2, firstYear: 2024, lastYear: 2025 });
-    expect(s.perYear.at(-2)).toBe(1);
   });
 });
 

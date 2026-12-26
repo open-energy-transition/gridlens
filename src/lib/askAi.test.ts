@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import catalogueData from '../data/catalogue.json';
+// Read as text: Vite's JSON transform of the 27 MB file takes seconds, JSON.parse a fraction of that.
+import catalogueJson from '../data/catalogue.json?raw';
 import type { CatalogueRecord } from '../types';
 import { parseQuestion, runQuery } from './ask';
 import { summarize } from './askAi';
 
-const catalogue = catalogueData as CatalogueRecord[];
+const catalogue = JSON.parse(catalogueJson) as CatalogueRecord[];
 const countries = [...new Set(catalogue.flatMap((r) => r.countries))];
 const provider = { kind: 'openai' as const, label: 'Test', baseUrl: 'http://localhost:1/v1', model: 'm', apiKey: '' };
 

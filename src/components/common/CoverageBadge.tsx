@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from 'react';
-import { Link } from '../../lib/router';
+import Link from './Link';
 import { LEVEL_INFO, type Coverage, type Level } from '../../lib/coverage';
 import { formatDate } from '../../lib/dates';
 

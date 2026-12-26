@@ -1,20 +1,13 @@
 import { ArrowUpRight } from 'lucide-react';
 import type { OrgEntry } from '../lib/insights';
-import { Link, slug } from '../lib/router';
+import { slug } from '../lib/router';
+import Link from '../components/common/Link';
+import { host } from '../lib/links';
 import EmptyState from '../components/common/EmptyState';
 import { useUrlState } from '../lib/urlState';
 import { useGrowList } from '../lib/growList';
 
 const SHOWN = 12;
-
-/** Host name for a link label: "https://www.openenergytransition.org/x" → "openenergytransition.org". */
-export function host(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-}
 
 /** Grid of companies with their tools and a quick link (website, or latest project when unknown). */
 export function ProviderList({ list, id = 'providers' }: { list: OrgEntry[]; id?: string }) {

@@ -22,9 +22,9 @@ Two things evolve independently and both matter equally:
 ## Zero-cost constraint (non-negotiable)
 
 No backend, no database, no paid API keys, no server-side anything.
-Everything runs client-side in the browser against a static bundled JSON
-file. Any proposed feature that would require a backend or a paid service
-should be redesigned to work client-side first, or declined.
+Everything runs client-side in the browser against static JSON files made
+at build time (see "How the app loads its data" below). Any proposed
+feature that would require a backend or a paid service should be redesigned to work client-side first, or declined.
 
 ## Repository map
 
@@ -59,27 +59,37 @@ scripts/
   audit_dataset.py                Audits the published data for recurring errors (CI fails on out-of-scope categories, future years, placeholder titles; lists vendors-as-users for review)
 
 src/                              The React + TypeScript app (Vite + Tailwind v4)
-  data/catalogue.json             What the app imports — generated, never hand-edit
+  data/catalogue.json             The dataset the app loads (split by the build, see below) — generated, never hand-edit
   data/changelog.json             Dataset-change feed shown in the app (see CHANGELOG_MAINTENANCE.md)
   data/tools.json                 The tracked tools (vendor, licence, categories, last search); each needs public/logos/<slug>.png (tools.test.ts checks)
+  data/coverage.json              Countries searched organization by organization, tool deep dives, reviews, funding (coverage levels)
+  data/contributors.json          Code contributions per organization (scripts/fetch_contributors.py)
   types.ts                        CatalogueRecord (the data schema as TS types) and Filters
-  App.tsx                         Picks the page for the current route inside the Shell
-  lib/                            Pure helpers: router.tsx (pages, overview SECTIONS, old-URL redirects, Link, projectHref), filters.ts (filtering/aggregation),
-                                  insights.ts (purpose matrix, per-year counts, organization directory, service providers, tool stats),
+  main.tsx, App.tsx               Entry point; App picks the page for the current route inside the Shell
+  prerender.tsx                   The home page's first screen, rendered at build time by vite.config.ts
+  lib/                            Pure helpers: router.ts (pages, overview SECTIONS, old-URL redirects, navigate, projectHref),
+                                  catalogueData.ts + detailsWorker.ts (fetch the index, then the details off the main thread),
+                                  summary.ts + heroGate.ts (prerendered hero facts and dot field; first-paint gate), filters.ts,
+                                  insights.ts (purpose matrix, per-year counts, organization directory, service providers),
                                   chartFilters.tsx + filterParams.ts + multi.ts (one shared filter set for every chart, kept in the URL as ?country=A|B&tool=…),
                                   urlState.ts (each chart's own view settings in the URL), timeline.ts (year range of the time charts),
                                   colors.ts (palette, licence colours), dots.ts (one-dot-per-item charts), field.ts (hero dot field),
-                                  village.ts (footer art), quotes.ts (quotes on tool pages), ask.ts + askAi.ts (Ask page), impact.ts, csv.ts, countryAliases.ts
-  pages/                          One file per page: Overview (the one-pager), Tool (/tools/<slug>), Organizations, Projects (?focus=<project id> highlights one), Ask, and the About pages (Methodology, Changelog, Contact, Legal)
+                                  coverage.ts (coverage levels), contributors.ts, links.ts (repo and issue-form URLs), impact.ts,
+                                  village.ts (footer art), quotes.ts (quotes on tool pages), ask.ts + askAi.ts (Ask page), csv.ts, countryAliases.ts
+  pages/                          One file per page: Overview (the one-pager), Tool (/tools/<slug>), Organizations, Projects (?focus=<project id> highlights one), Ask,
+                                  and the About pages (Methodology, Changelog, Support, Brand, Contact, Legal)
   sections/                       The Overview's charts in page order: Momentum (Adoption), Geographic (Where), PurposeMatrix, GridDecisions, Builders; Sources (quotes) and Providers on tool pages
   components/
-    layout/Shell.tsx              Top nav with Tools and About dropdowns (menu on phones), the overview's left section index, footer
+    layout/Shell.tsx              Header with Tools and About menus (menu on phones), the overview's left section index, footer
     chart/                        ChartCard (title; copy link, download image, download data and the same Filters fields in every card), MultiSelect, Segmented, StepSlider, YearSlider
     charts/                       DotBar, HorizontalBarChart, YearLines, YearBars, WorldMap, MapLegend, CoverageBar
-    common/, table/               AdoptionRanking, DotField (hero), VillageNight (footer art), ProjectFocus, AskBox, ToolLogo, LicenseBadge …; DataTable (with a Report error link per row)
+    common/, table/               Link (in-app link), DotField (hero), HeroStats, AdoptionRanking, CoverageBadge, VillageNight (footer art), ProjectFocus, AskBox, ToolLogo …; DataTable (with a Report error link per row)
+public/                           Copied into dist/ as is: fonts, tool logos, brand kit (/about/brand), world map, llms.txt, CNAME
+vite.config.ts                    Catalogue split, prerendered home page, one index.html per page (PAGE_NAMES)
 CHANGELOG_MAINTENANCE.md          Convention for src/data/changelog.json — read before any dataset change
 CONTRIBUTING.md                   Human-facing contribution guide
-DEPLOYMENT.md                     How to publish a build (GitHub Pages / Vercel / Netlify / any static host)
+DEPLOYMENT.md                     How gridlens.org is deployed (GitHub Pages)
+CITATION.cff                      How to cite GridLens
 README.md                         Project front door
 ```
 
@@ -116,30 +126,41 @@ audit-data → Python script tests → test → build → lint on every push/PR 
 3. `npm run sync-data` (runs validation first, then regenerates).
 4. Add a dated entry to `src/data/changelog.json` per
    `CHANGELOG_MAINTENANCE.md` — **every** organization added/removed/
-   reclassified gets one, in the same change as the data edit. Country/app
-   feature changes do NOT belong there (see that file for the full
-   add/remove/reclassified/coverage taxonomy, and why — it's modeled
-   directly on artificialanalysis.ai's own changelog, which is 100% data
-   events, zero UI announcements).
+   reclassified gets one, in the same change as the data edit. Routine app
+   changes do not belong there (see that file for the tags and why).
 5. `npm run build` — confirm it's still clean.
 6. Commit the `catalogue.jsonl` diff + regenerated `catalogue_merged.csv`/
    `catalogue.json` + the changelog entry together, in one commit.
+
+## How the app loads its data
+
+`src/data/catalogue.json` is not bundled into the JavaScript. The
+`catalogue-split` plugin in `vite.config.ts` writes it as two content-hashed
+JSON files: an index (every field the charts read) and the details (sources,
+quotes, notes…; `DETAIL_FIELDS`, the same list as in `src/lib/catalogueData.ts`,
+a test checks both). The app fetches the index first and the details later,
+off the main thread. The build also prerenders the home page's first screen
+(`src/prerender.tsx`) with a small summary (`src/lib/summary.ts`), so the
+headline numbers and the dot field show before the index arrives; client and
+build share the same functions, so the numbers match.
 
 ## Workflow: contributing an app change
 
 Standard React/TypeScript work. Conventions already established in this
 codebase, follow them rather than introducing a new pattern:
 - Tailwind v4 utility classes throughout, no CSS modules/styled-components.
-  Colours and fonts live in the `@theme` block of `src/index.css`: night-blue neutrals (`ink`), yellow-orange accent
-  (`brand`, #f59d1c, also the colour of open-source tools), rose (#ec7aa9, proprietary tools); Newsreader (display),
-  Plus Jakarta Sans (body) and IBM Plex Mono (figures), self-hosted in `public/fonts/`. Charts draw one dot per
+  The design is Open Energy Transition's brand on dark (one theme): colours and fonts live in the `@theme` block of
+  `src/index.css`, grey neutrals (`ink`; page #141414, cards #1C1C1C) and the OET Red accent (`brand`, #E31937, small
+  marks only). Open-source tools are red (data marks #FF3350, `OPEN_SOURCE`), proprietary tools amber (#F2A900,
+  `PROPRIETARY`, kept as the `rose-*` tokens); other series use `PALETTE`, which avoids both. Newsreader (display),
+  Plus Jakarta Sans (body) and IBM Plex Mono (figures) are self-hosted in `public/fonts/`. Charts draw one dot per
   project or organization where the unit is countable (`src/lib/dots.ts`), inside framed cards.
 - Shared chart/UI colors live in `src/lib/colors.ts` — don't hardcode a new
   hex value in a component; add it there if a genuinely new one is needed.
-- A new page: add it to `PAGES` in `lib/router.tsx`, a file under `src/pages/`, a line in `App.tsx`, and its path
+- A new page: add it to `PAGES` in `lib/router.ts`, a file under `src/pages/`, a line in `App.tsx`, and its path
   to `PAGE_NAMES` in `vite.config.ts` (each page is emitted as its own `index.html`). A new chart: wrap it in
   `ChartCard` with its own id and a `data` function for its CSV download, keep its settings in the URL with
-  `useUrlState`, and add it to `SECTIONS` in `lib/router.tsx` if it gets an entry in the overview's left index.
+  `useUrlState`, and add it to `SECTIONS` in `lib/router.ts` if it gets an entry in the overview's left index.
 - `npm run build`, `npm run test` and `npm run lint` must pass before any commit.
 - After a UI change, actually look at it (a headless browser + a real
   screenshot/DOM query, not just "the code looks right") before calling it

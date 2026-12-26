@@ -1,12 +1,13 @@
 # Changelog maintenance
 
 GridLens's landing page and `/about/changelog` page show a feed of **dataset
-content changes only** — new organizations, removed organizations, role
-reclassifications, and country-coverage expansions. It deliberately does
-**not** show app/UI changes (new features, redesigns, bug fixes, icon
-changes, etc.): it is modeled directly on artificialanalysis.ai's own `/changelog`, which is 100% new
-models/evaluations/methodology updates, zero entries about their own site's
-UI.
+changes** — new organizations, removed organizations, role
+reclassifications, country-coverage expansions and, rarely, method changes
+that alter what the data shows (counting rules, coverage levels, a chart
+redesign). It does **not** list routine app work (features, bug fixes,
+icon changes, etc.): it is modeled on artificialanalysis.ai's own
+`/changelog`, which lists models, evaluations and methodology updates, not
+their own site's UI.
 
 ## When to add an entry
 
@@ -22,9 +23,9 @@ data change:
 - Country coverage changes (new countries added to the tracked checklist,
   or a country's status changes)
 
-Do **not** add an entry for: UI redesigns, new app features/pages, bug
-fixes, performance work, dependency bumps, copy/grammar fixes. Those are
-normal commits, not changelog-worthy.
+Do **not** add an entry for: new app features/pages, bug fixes,
+performance work, dependency bumps, copy/grammar fixes. Those are normal
+commits, not changelog-worthy.
 
 ## Entry format
 
@@ -38,9 +39,12 @@ Each entry in `src/data/changelog.json`:
 }
 ```
 - `tag` is one of: `added` (new org), `removed`, `reclassified`, `coverage`
-  (country-list changes). Add a new tag + its style in
+  (country-list changes, search passes), `method` (a change to how
+  projects are found, checked, counted or shown that changes what readers
+  see in the data, such as new counting rules or a redesign of the
+  charts; rare). Add a new tag + its style in
   `src/pages/Changelog.tsx`'s `TAGS` map if a genuinely
-  new category is needed — don't force an awkward fit into the existing 4.
+  new category is needed — don't force an awkward fit into the existing 5.
 - `date` uses real, known dates (`D Mon YYYY`) pulled from the actual
   change record (e.g. the commit or pull request that changed the data).
   Never invent a specific day you don't actually know — fall back to a

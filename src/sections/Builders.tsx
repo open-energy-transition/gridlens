@@ -1,8 +1,9 @@
 import { useCallback, useMemo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { AVAILABLE_METRICS, contributorsInWindow, CONTRIBUTORS, METRICS, type ContributorOrg, type Metric } from '../lib/contributors';
+import { AVAILABLE_METRICS, contributorsInWindow, CONTRIBUTORS, METRICS, windowMonths, type ContributorOrg, type Metric } from '../lib/contributors';
 import Segmented from '../components/chart/Segmented';
-import { Link, slug } from '../lib/router';
+import { slug } from '../lib/router';
+import Link from '../components/common/Link';
 import { isOpenSource, TOOLS, toolInfo } from '../lib/tools';
 import { useChart } from '../lib/chartFilters';
 import { matcher, single } from '../lib/multi';
@@ -35,11 +36,6 @@ export function ContributionCaveat() {
       many projects these tools build on or feed into. Every contribution to open source counts.
     </p>
   );
-}
-
-/** The contribution window follows the shared study-year slider: the last N years, or all (as far back as GitHub goes). */
-export function windowMonths(period: string): number {
-  return period === 'All' ? 12 * 50 : 12 * Number(period);
 }
 
 /** Organizations ranked by pull requests merged in the window; each name links to the organization. */

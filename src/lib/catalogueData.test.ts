@@ -15,12 +15,15 @@ describe('catalogue split', () => {
     expect(r.sources).toHaveLength(1);
   });
 
-  it('every record field is either in the index or a detail field', async () => {
+  it('lists the same detail fields as the catalogue-split plugin, all of them in the data', async () => {
     const { DETAIL_FIELDS } = await import('./catalogueData');
-    const rows = (await import('../data/catalogue.json')).default as Record<string, unknown>[];
+    const config = (await import('../../vite.config.ts?raw')).default;
+    const plugin = JSON.parse(config.match(/const DETAIL_FIELDS = (\[[^\]]*\])/)![1].replace(/'/g, '"'));
+    expect(plugin).toEqual([...DETAIL_FIELDS]);
+    const rows = JSON.parse((await import('../data/catalogue.json?raw')).default) as Record<string, unknown>[];
     const keys = new Set(rows.slice(0, 200).flatMap((r) => Object.keys(r)));
     expect(DETAIL_FIELDS.every((f) => keys.has(f) || f === 'official_website')).toBe(true);
-  }, 30_000); // imports the 11 MB catalogue, slow while other test files parse it too
+  });
 
   it('loads the index, then the details into the same records', async () => {
     const body = (url: string) => (url === '/i.json' ? [{ project_id: 'a' }] : [{ notes: 'n' }]);

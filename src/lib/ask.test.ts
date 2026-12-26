@@ -1,10 +1,11 @@
 import { describe as group, it, expect } from 'vitest';
-import catalogueData from '../data/catalogue.json';
+// Read as text: Vite's JSON transform of the 27 MB file takes seconds, JSON.parse a fraction of that.
+import catalogueJson from '../data/catalogue.json?raw';
 import type { CatalogueRecord } from '../types';
 import { buildOrgIndex, describe, findOrgs, parseQuestion, placeLabel, queryFromJson, runCompare, runQuery, REGIONS } from './ask';
 import { valuesOf } from './multi';
 
-const catalogue = catalogueData as CatalogueRecord[];
+const catalogue = JSON.parse(catalogueJson) as CatalogueRecord[];
 const countries = [...new Set(catalogue.flatMap((r) => r.countries))];
 const orgs = buildOrgIndex(catalogue);
 const ask = (q: string) => parseQuestion(q, countries, 2026, orgs);

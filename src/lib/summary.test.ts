@@ -40,11 +40,11 @@ describe('build-time summary for the hero', () => {
   });
 
   it('is a few KB for the real catalogue', async () => {
-    const rows = (await import('../data/catalogue.json')).default as unknown as CatalogueRecord[];
+    const rows = JSON.parse((await import('../data/catalogue.json?raw')).default) as CatalogueRecord[];
     const s = buildSummary(rows, 2026, 2017);
     expect(JSON.stringify(s).length).toBeLessThan(16_000);
     expect(s.field.reduce((a, [, c]) => a + c.length, 0)).toBe(s.facts.projects);
-  }, 30_000);
+  });
 });
 
 describe('period label in page headings', () => {

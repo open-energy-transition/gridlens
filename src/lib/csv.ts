@@ -28,6 +28,8 @@ const ALL_COLUMNS: (keyof CatalogueRecord)[] = [
   'why_it_supports_the_claim',
   'notes',
   'dataset_origin',
+  'llm_search',
+  'llm_review',
 ];
 
 /** Lists become "a; b"; organizations "Name (role)"; sources their link. */
@@ -71,10 +73,6 @@ export function saveFile(filename: string, content: Blob | string, type = 'text/
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
-}
-
-export function downloadCsv(filename: string, records: CatalogueRecord[], columns?: (keyof CatalogueRecord)[]): void {
-  saveFile(filename, toCsv(records, columns));
 }
 
 

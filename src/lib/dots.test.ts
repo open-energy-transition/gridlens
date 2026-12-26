@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   amountRows, autoDots, circlePath, columnDot, countRows, DOT_RANGE, dotColumns, dotCount, dotRadius, dotRange, dotRows, dotsOf,
-  HERO_RANGE, niceUnit, rowDot, unitLabel, unitLadder,
+  HERO_RANGE, rowDot, unitLabel, unitLadder,
 } from './dots';
 
 const WIDE = DOT_RANGE.wide;
 const PHONE = DOT_RANGE.phone;
 
-describe('niceUnit and unitLadder', () => {
-  it('picks the smallest of 1, 2, 5, 10, 20, 50… that is large enough', () => {
-    expect([0.3, 1, 1.2, 2, 3, 5.1, 10, 23.3, 51, 480].map(niceUnit)).toEqual([1, 1, 2, 2, 5, 10, 10, 50, 100, 500]);
-  });
-
+describe('unitLadder', () => {
   it('climbs 1, 2, 4, 5, 10, 20, 25, 50, 100 … up to the count', () => {
     expect(unitLadder(1000)).toEqual([1, 2, 4, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]);
     expect(unitLadder(3)).toEqual([1, 2, 4, 5]);
@@ -105,7 +101,7 @@ describe('autoDots', () => {
 });
 
 describe('rows', () => {
-  it('keeps \"Most adopted tools\" at one dot per organization on wide screens and phones', () => {
+  it('keeps "Most adopted tools" at one dot per organization on wide screens and phones', () => {
     expect(countRows(242, 900)).toEqual({ unit: 1, pitch: 8, lines: 3 });
     const phone = countRows(242, 342);
     expect(phone.unit).toBe(1);

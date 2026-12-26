@@ -1,6 +1,6 @@
 import type { CatalogueRecord, ProjectOrg } from '../types';
 import { orgGroup, usersOf } from './orgTypes';
-import { impactOf, projectImpact } from './impact';
+import { impactOf } from './impact';
 import { isOpenSource, TOOLS } from './tools';
 
 /** Grid decision types in display order; the catch-all comes last. */
@@ -103,12 +103,6 @@ export function projectsPerYearByTool(records: CatalogueRecord[], from: number, 
     .sort((a, b) => b.recent - a.recent || b.total - a.total || a.tool.localeCompare(b.tool));
 }
 
-/** Share of open-source projects among dated projects in [from, to]; null when there are none. */
-export function openShare(records: CatalogueRecord[], from: number, to: number): number | null {
-  const dated = records.filter((r) => r.year && r.year >= from && r.year <= to);
-  return dated.length ? dated.filter((r) => isOpenSource(r.tool_name)).length / dated.length : null;
-}
-
 /**
  * Open-source projects dated `year`, and how many times as many that is as `span` years earlier:
  * `times` only when it is an increase that shows at one decimal (1.1× and up), otherwise null.
@@ -184,48 +178,3 @@ export function serviceProviders(records: CatalogueRecord[], opts: { tool?: stri
   return organizationDirectory(providerRecords);
 }
 
-export interface ToolStats {
-  name: string;
-  projects: number;
-  organizations: number;
-  countries: number;
-  /** Distinct decision-making organizations (grid operators, utilities, regulators, ministries). */
-  decisionMakers: number;
-  gridOperators: number;
-  highImpactProjects: number;
-  recentProjects: number;
-  firstYear: number | null;
-  lastYear: number | null;
-  topDecisions: { name: string; count: number }[];
-  perYear: number[];
-}
-
-/** Evidence of adoption per tool, for the tool directory and profiles. */
-export function toolStats(records: CatalogueRecord[], thisYear = new Date().getFullYear()): ToolStats[] {
-  const from = thisYear - 9;
-  return TOOLS.map((t) => {
-    const rs = records.filter((r) => r.tool_name === t.name);
-    const orgs = new Map(rs.flatMap((r) => usersOf(r.organizations)).map((o) => [o.name, o]));
-    const years = rs.map((r) => r.year).filter((y): y is number => !!y);
-    const decisions = new Map<string, number>();
-    for (const r of rs) {
-      const d = decisionOf(r);
-      if (d !== OTHER_DECISION) decisions.set(d, (decisions.get(d) ?? 0) + 1);
-    }
-    const perYear = Array.from({ length: 10 }, (_, i) => rs.filter((r) => r.year === from + i).length);
-    return {
-      name: t.name,
-      projects: rs.length,
-      organizations: orgs.size,
-      countries: new Set(rs.flatMap((r) => r.countries)).size,
-      decisionMakers: [...orgs.values()].filter((o) => impactOf(o) === 'high').length,
-      gridOperators: [...orgs.values()].filter((o) => orgGroup(o) === 'grid_operator').length,
-      highImpactProjects: rs.filter((r) => projectImpact(r) === 'high').length,
-      recentProjects: rs.filter((r) => r.year && r.year > thisYear - 5).length,
-      firstYear: years.length ? Math.min(...years) : null,
-      lastYear: years.length ? Math.max(...years) : null,
-      topDecisions: [...decisions].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 3),
-      perYear,
-    };
-  }).sort((a, b) => b.organizations - a.organizations || a.name.localeCompare(b.name));
-}

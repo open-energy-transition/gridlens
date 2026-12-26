@@ -24,7 +24,7 @@ import CoverageBadge from '../common/CoverageBadge';
 export type FilterKey = keyof Filters;
 
 /** All filters, in the order the panel shows them. */
-export const ALL_FIELDS: FilterKey[] = [
+const ALL_FIELDS: FilterKey[] = [
   'country', 'toolName', 'period', 'decision', 'impact', 'sector', 'license', 'toolCategory', 'orgType', 'evidenceStrength', 'sourceGroup', 'search',
 ];
 

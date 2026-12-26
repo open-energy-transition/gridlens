@@ -205,6 +205,13 @@ def main() -> int:
         if sr is not None and not isinstance(sr, str):
             errors.append(f"catalogue.jsonl line {lineno} (id={row.get('id','?')}): study_region must be a string")
 
+        # llm_search / llm_review: non-empty lists of the model labels in data/schema.json
+        for field in ("llm_search", "llm_review"):
+            models = row.get(field)
+            allowed = set(props[field]["items"]["enum"])
+            if models is not None and not (isinstance(models, list) and models and all(m in allowed for m in models)):
+                errors.append(f"catalogue.jsonl line {lineno} (id={row.get('id','?')}): {field} must be a non-empty list of {sorted(allowed)}")
+
         # study_countries type check
         sc = row.get("study_countries")
         if sc is not None:

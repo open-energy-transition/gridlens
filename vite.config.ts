@@ -15,13 +15,13 @@ const PAGE_NAMES: Record<string, string> = {
   '/about': 'About & methodology · GridLens',
   '/about/changelog': 'Changelog · GridLens',
   '/about/support': 'Support GridLens · GridLens',
-  // Old address of the support page (router.tsx MOVED_PAGES), still served with status 200.
+  // Old address of the support page (router.ts MOVED_PAGES), still served with status 200.
   '/about/fund': 'Support GridLens · GridLens',
   '/about/contact': 'Contact · GridLens',
   '/about/legal': 'Legal & privacy · GridLens',
   '/about/brand': 'Brand kit · GridLens',
   ...Object.fromEntries(TOOLS.map((t) => [`/tools/${slug(t.name)}`, `${t.name} · GridLens`])),
-  // Old address of a renamed tool (router.tsx RENAMED_SLUGS), still served with status 200.
+  // Old address of a renamed tool (router.ts RENAMED_SLUGS), still served with status 200.
   '/tools/digsilent-powerfactory': 'PowerFactory · GridLens',
 }
 
@@ -33,7 +33,7 @@ const PAGE_NAMES: Record<string, string> = {
  * they are content-hashed assets (cached for good), in dev they are served from memory.
  * Keep DETAIL_FIELDS in step with `src/lib/catalogueData.ts` (defaults for records without their details yet).
  */
-const DETAIL_FIELDS = ['sources', 'notes', 'use_case', 'exact_snippet_or_quote', 'why_it_supports_the_claim', 'summary', 'source_link', 'official_website', 'dataset_origin', 'source_title', 'source_type', 'source_date']
+const DETAIL_FIELDS = ['sources', 'notes', 'use_case', 'exact_snippet_or_quote', 'why_it_supports_the_claim', 'summary', 'source_link', 'official_website', 'dataset_origin', 'source_title', 'source_type', 'source_date', 'llm_search', 'llm_review']
 
 function catalogueSplitPlugin(): Plugin {
   const ID = 'virtual:catalogue'

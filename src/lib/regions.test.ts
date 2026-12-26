@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { coversCountry, SCOPE_ORDER, SCOPE_LABELS, EU_MEMBERS, EUROPE } from './regions';
+import { coversCountry, EU_MEMBERS, EUROPE } from './regions';
 import type { CatalogueRecord } from '../types';
 
 function nationalProject(overrides: Partial<CatalogueRecord> = {}): CatalogueRecord {
@@ -179,17 +179,5 @@ describe('coversCountry', () => {
     for (const country of ['Spain', 'Germany', 'Japan', 'Brazil']) {
       expect(coversCountry(glbl, country)).toBe('global');
     }
-  });
-});
-
-describe('SCOPE_ORDER and SCOPE_LABELS', () => {
-  it('SCOPE_ORDER has the right values in order', () => {
-    expect(SCOPE_ORDER).toEqual(['national', 'multi_country', 'global']);
-  });
-
-  it('SCOPE_LABELS maps correctly', () => {
-    expect(SCOPE_LABELS.national).toBe('National');
-    expect(SCOPE_LABELS.multi_country).toBe('Multi-country');
-    expect(SCOPE_LABELS.global).toBe('Global');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { catalogueUpdated, logoOf, searchFreshness, TOOLS, type ToolInfo } from './tools';
+import { catalogueUpdated, logoOf, TOOLS, type ToolInfo } from './tools';
 import { slug } from './router';
 
 const tool = (name: string, last_searched?: string): ToolInfo => ({ name, vendor: '', license: 'open_source', url: '', categories: [], last_searched });
@@ -13,11 +13,10 @@ describe('search dates', () => {
     }
   });
 
-  it('give the catalogue the latest one and list the stalest tools first', () => {
+  it('give the catalogue the latest one', () => {
     const tools = [tool('B', '2026-11-18'), tool('A'), tool('C', '2026-11-08')];
     expect(catalogueUpdated(tools, [])).toBe('2026-11-18');
     expect(catalogueUpdated(tools, ['2026-12-25'])).toBe('2026-12-25');
-    expect(searchFreshness(tools).map((t) => t.name)).toEqual(['A', 'C', 'B']);
     expect(catalogueUpdated([tool('A')], [])).toBeUndefined();
   });
 });

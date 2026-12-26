@@ -3,49 +3,48 @@
 [![CI](https://github.com/open-energy-transition/gridlens/actions/workflows/ci.yml/badge.svg)](https://github.com/open-energy-transition/gridlens/actions/workflows/ci.yml)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-brightgreen.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-brightgreen.svg)](data/LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](.nvmrc)
+[![Node](https://img.shields.io/badge/node-%3E%3D22.12-brightgreen.svg)](.nvmrc)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![AI-agent ready](https://img.shields.io/badge/AI%20agent-ready-blueviolet.svg)](AGENTS.md)
 
 *Which tools model the grid, who uses them, and for which decisions.*
 
+[![GridLens: one dot per project for each tool, open source in red and proprietary in amber](public/og-image.png)](https://gridlens.org)
+
 Live at **[gridlens.org](https://gridlens.org)**. GridLens collects public
 evidence of the energy system models used by grid operators, utilities,
 regulators, consultancies and researchers:
 thousands of documented projects for the tools in `src/data/tools.json`,
-each with the organizations, countries, grid decision and a source.
-Built and maintained by [Open Energy Transition](https://openenergytransition.org/).
+each with the organizations, countries, grid decision and a source with a
+verbatim quote. Built and maintained by
+[Open Energy Transition](https://openenergytransition.org/).
 Fully client-side: no backend, no database, no paid APIs, no API keys —
 everything runs in the browser against a static dataset.
 
-This repo is the **canonical public home** for both the app and the
-dataset behind it.
+This repo is the canonical public home for both the app and the dataset.
 
 ## Why this repo is designed the way it is
 
 The dataset is never finished. Organizations adopt, drop, or switch tools;
-new case studies surface; existing entries get corrected or removed as
-evidence is re-checked. That's expected to keep happening — by human
-contributors, and by scheduled LLM research agents running the same
-playbook this dataset was originally built with. So the repo is structured
-so **anyone, with their own AI coding agent and zero other context, can
-clone it and start contributing immediately**:
+new studies surface; entries get corrected or removed as evidence is
+re-checked, by human contributors and by LLM research agents following the
+same playbook. So the repo is built so that **anyone, with their own AI
+coding agent and no other context, can clone it and start contributing**:
 
-- **`AGENTS.md`** is the single entry point for an AI agent: repo map,
-  commands, both contribution workflows (data + app), and the
-  non-negotiables (evidence standards, no backend, changelog discipline).
+- **`AGENTS.md`** is the entry point for an AI agent: repo map, commands,
+  both contribution workflows (data + app) and the non-negotiables
+  (evidence standards, no backend, changelog discipline).
 - **`data/DATA_SCHEMA.md`** documents every field and enum value of
   `data/raw/catalogue.jsonl`, the one file a new finding goes into.
-- **`research/RESEARCH_PLAYBOOK.md`** distills the actual search techniques
-  behind the dataset — not generic advice, but what specifically worked (development-bank
-  procurement APIs, non-English source search, stale-negative re-checking,
-  and why).
+- **`research/RESEARCH_PLAYBOOK.md`** holds the search techniques that
+  actually found the evidence (first-person documents, development-bank
+  procurement APIs, non-English search, stale-negative re-checks) and how
+  claims are checked at scale.
 - **`scripts/validate_dataset.py`** + **`scripts/sync_dataset.py`** turn a
-  catalogue edit into a working app update deterministically — no manual
-  pandas wrangling required.
+  catalogue edit into an app update deterministically.
 
-See **`CONTRIBUTING.md`** for the concrete how-to, whichever kind of
-contribution you're making.
+See **`CONTRIBUTING.md`** for the how-to, whichever kind of contribution
+you're making.
 
 ## Quick start
 
@@ -55,40 +54,48 @@ npm run dev          # http://localhost:5173
 ```
 
 ```bash
-npm run build          # type-check (tsc -b) + production build into dist/
+npm run build           # type-check (tsc -b) + production build into dist/
 npm run test            # vitest, pure-logic regression tests
+npm run lint            # oxlint
 npm run validate-data   # check data/raw/catalogue.jsonl before syncing
 npm run sync-data       # validate, then regenerate data/catalogue_merged.csv + src/data/catalogue.json
+npm run audit-data      # recurring-error audit of the published data (CI runs it)
+npm run test-scripts    # unit tests for the Python scripts
 ```
 
-Requirements: Node.js — version pinned in `.nvmrc` (`nvm use`), tested with
-v26 — and npm (tested with v11). Python 3 stdlib only for the two data
-scripts above (`csv`/`json`, no installs needed).
+Requirements: Node.js 22.12 or newer (`.nvmrc` pins the version CI uses:
+`nvm use`) and npm. Python 3, standard library only, for the data scripts.
 
-See `DEPLOYMENT.md` for how to actually publish a build (GitHub Pages,
-Vercel, Netlify, or any static host — it's a zero-backend static app).
+`DEPLOYMENT.md` covers publishing (GitHub Pages with the gridlens.org
+domain; any static host works).
 
 ## What's inside the app
 
 - **Overview** — adoption (open source vs proprietary per year, projects
-  per year by tool, most adopted tools), where (world map), tools by
-  purpose, grid decisions and who builds the open-source tools, plus the
-  latest dataset changes.
+  per year by tool, most adopted tools), where (world map with a panel per
+  country), tools by purpose, grid decisions and who builds the open-source
+  tools, plus the latest dataset changes.
 - **Tool pages** (`/tools/<tool>`) — where a tool is used, for what, by
-  whom, its real grid decisions, quotes from the sources, its code
-  contributors and service providers.
+  whom, its grid decisions, quotes from the sources, its code contributors,
+  service providers and coverage level.
 - **Organizations** — every organization with its type, tools, countries
-  and latest project; searchable and sortable.
-- **Projects & data** — the full table with configurable columns and a
-  Report error link per project; its download button exports the
-  filtered projects as CSV. Chart dots open one project here (`?focus=`).
-- **Ask** — questions answered from the data in the browser.
-- **About** — methodology and sources, plus Changelog, Contact and Legal.
+  and latest project.
+- **Projects & data** — the full table with configurable columns, CSV
+  download and a Report error link per project. Chart dots open one
+  project here (`?focus=`).
+- **Ask** — questions answered from the data in the browser, optionally
+  with an AI provider of the reader's choice.
+- **About** — methodology with coverage levels (Bronze, Silver, Gold,
+  Diamond: how thoroughly each country and tool has been searched),
+  Changelog, Support GridLens (`/about/support`), Brand kit
+  (`/about/brand`), Contact and Legal.
 
 Filters (country, years, tool, sector, grid decision, impact…) are shared
-by every chart and kept in the URL together with each chart's own
-settings, so any view can be shared as a link. Every chart has copy link,
-download image (PNG) and download data (CSV) buttons.
+by every chart and kept in the URL together with each chart's own settings,
+so any view can be shared as a link. A project can inform a second grid
+decision: filters find it under both, charts count the first. Years shown
+as "≈2021" are estimates for documents without a printed date. Every chart
+has copy link, download image (PNG) and download data (CSV) buttons.
 
 ## Repository layout
 
@@ -96,55 +103,73 @@ download image (PNG) and download data (CSV) buttons.
 AGENTS.md                      AI agent entry point — read this first
 CONTRIBUTING.md                Human contribution guide
 CHANGELOG_MAINTENANCE.md       src/data/changelog.json convention
-DEPLOYMENT.md                  How to publish a build (GitHub Pages / Vercel / Netlify / any static host)
-.nvmrc                         Pinned Node version
+DEPLOYMENT.md                  How gridlens.org is deployed
+CITATION.cff                   How to cite GridLens
+.nvmrc                         Node version used by CI
 
 data/
   AGENTS.md                      entry point for data agents
   raw/catalogue.jsonl            The entire dataset, one JSON object per line — edit to add any finding
-  raw/incoming/                   Staging dir for parallel research batches (see merge_batches.py)
-  schema.json                     machine-checkable field contract (required fields, enums)
-  catalogue_merged.csv            generated, do not hand-edit
-  DATA_SCHEMA.md                  field reference + evidence standards
-  LICENSE                         CC BY 4.0 (dataset)
-  contributor_orgs.json           GitHub company names mapped to organizations (code contributions)
+  raw/incoming/                  Staging dir for parallel research batches (see merge_batches.py)
+  schema.json                    machine-checkable field contract (required fields, enums)
+  DATA_SCHEMA.md                 field reference + evidence standards
+  catalogue_merged.csv           generated, do not hand-edit
+  contributor_orgs.json          GitHub company names mapped to organizations (code contributions)
+  LICENSE                        CC BY 4.0 (dataset)
 
 research/
-  AGENTS.md                       entry point for research agents
-  RESEARCH_PLAYBOOK.md            proven search techniques + taxonomy discipline + parallel-agent workflow
-  world_country_checklist.csv     per-country coverage tracker
-  known_institutions.csv          generated on demand for research agents (npm run export-known-institutions), not committed
+  AGENTS.md                      entry point for research agents
+  RESEARCH_PLAYBOOK.md           search techniques, taxonomy discipline, parallel agents, evidence checks
+  world_country_checklist.csv    per-country search tracker
+  known_institutions.csv         generated on demand (npm run export-known-institutions), not committed
 
-scripts/
-  validate_dataset.py              schema/enum/duplicate/alias checks
-  sync_dataset.py                  regenerates the merged dataset + the app's bundled JSON
-  merge_batches.py                 merges parallel research batches into catalogue.jsonl
-  export_known_institutions.py     exports research/known_institutions.csv
-  fetch_contributors.py            refreshes src/data/contributors.json (code contributions per organization, from GitHub)
-  check_evidence.py                re-checks quotes, dead links and dates against the sources
-  audit_dataset.py                 audits the published data for recurring errors (run in CI)
+scripts/                         Python 3, standard library only
+  validate_dataset.py            schema/enum/duplicate/alias checks
+  sync_dataset.py                regenerates the merged CSV + the app's JSON
+  audit_dataset.py               audits the published data for recurring errors (run in CI)
+  check_evidence.py              re-checks quotes, dead links and dates against the sources
+  merge_batches.py               merges parallel research batches into catalogue.jsonl
+  export_known_institutions.py   writes research/known_institutions.csv
+  fetch_contributors.py          refreshes src/data/contributors.json from GitHub
 
-src/                              React + TypeScript app (Vite + Tailwind v4)
-  data/catalogue.json              generated, what the app actually imports
-  data/changelog.json              dataset-change feed shown in the app
-  data/tools.json                  the tracked tools (vendor, licence, categories, last search)
-  types.ts, App.tsx, lib/, components/, sections/, pages/
+src/                             React + TypeScript app (Vite + Tailwind v4)
+  data/catalogue.json            generated, the dataset the app loads
+  data/tools.json                the tracked tools (vendor, licence, categories, last search)
+  data/coverage.json             searched countries, reviews and funding (coverage levels)
+  data/contributors.json         code contributions per organization (generated)
+  data/changelog.json            dataset-change feed shown in the app
+  pages/, sections/, components/, lib/, prerender.tsx
 
-public/                           copied into dist/ as is: fonts, logos (one per tool), world map, llms.txt, CNAME
+public/                          copied into dist/ as is: fonts, tool logos, brand kit, world map, llms.txt, CNAME
 ```
 
-## Tech stack
+## How it is built
 
-React 19 + TypeScript + Vite + Tailwind v4 + `react-simple-maps`
-(world map from Natural Earth via `world-atlas`, served from `public/geo/`)
-+ `lucide-react` + `html-to-image` (chart PNG export, loaded on click). Charts
-are hand-written SVG and HTML (dot charts, lines, bars); fonts are self-hosted.
-No state-management library; a small router in `src/lib/router.tsx` gives
-every page a real path, and the build writes one `index.html` per page so
-GitHub Pages serves each with status 200.
+React 19 + TypeScript + Vite + Tailwind v4 + `react-simple-maps` (world map
+from Natural Earth via `world-atlas`, served from `public/geo/`) +
+`lucide-react` + `html-to-image` (chart PNG export, loaded on click).
+Charts are hand-written SVG, canvas and HTML (one dot per project or
+organization where the unit is countable); fonts are self-hosted. No
+state-management library; a small router in `src/lib/router.ts` gives every
+page a real path.
+
+The build (`vite.config.ts`) keeps the catalogue out of the JavaScript: it
+splits `src/data/catalogue.json` into an index (every field the charts
+read) and the long texts (sources, quotes, notes), emitted as
+content-hashed JSON files the app fetches. It also writes one `index.html`
+per page, so GitHub Pages serves each with status 200, and prerenders the
+home page's first screen with a small summary, so the headline numbers and
+the dot field show before the index arrives.
+
+## How to cite
+
+*GridLens, Open Energy Transition, https://gridlens.org* (data under
+CC BY 4.0). GitHub's "Cite this repository" button gives the same from
+`CITATION.cff`. Quotes in the data remain their authors'; cite the
+original source when you use one.
 
 ## License
 
-Code: MIT, see `LICENSE`. Dataset (everything under `data/` and the generated
-`src/data/catalogue.json`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), see `data/LICENSE`;
-credit "GridLens, Open Energy Transition".
+Code: MIT, see `LICENSE`. Dataset (everything under `data/` and the
+generated `src/data/catalogue.json`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+see `data/LICENSE`; credit "GridLens, Open Energy Transition".

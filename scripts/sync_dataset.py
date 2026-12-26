@@ -52,7 +52,7 @@ APP_SCHEMA = [
     "why_it_supports_the_claim", "notes", "dataset_origin",
     "decision_type", "decision_basis", "decision_also",
     "project_id", "project_title", "organizations", "countries", "geo_scope", "region_label", "sources", "year", "date",
-    "year_estimated",
+    "year_estimated", "llm_search", "llm_review",
 ]
 
 # The dashboard tracks only the tools listed in src/data/tools.json; rows for
@@ -219,6 +219,19 @@ def map_record(row):
     return rec
 
 
+# Language models named in data/schema.json, in display order (local first, then cloud; unknown/none last).
+LLM_ORDER = ["Qwen3.8-27B (local)", "Qwen3.6-35B-A3B (local)", "Qwen4-35B-A3B (local)", "Claude Opus 5.5",
+             "none", "unknown"]
+
+
+def llm_union(rows, field):
+    """Every model any row of the project names in `field`, in LLM_ORDER; "unknown" only when nothing else is known."""
+    found = {m for r in rows for m in r.get(field) or []} or {"unknown"}
+    if len(found) > 1:
+        found.discard("unknown")
+    return sorted(found, key=lambda m: LLM_ORDER.index(m) if m in LLM_ORDER else len(LLM_ORDER))
+
+
 # --- Projects ---------------------------------------------------------
 #
 # Raw rows are (organization, project) evidence; the app shows one record
@@ -315,6 +328,7 @@ def project_record(rows):
                            rec["source_title"]),
         organizations=list(orgs.values()), countries=countries, geo_scope=geo_scope, region_label=region,
         sources=list(sources.values()),
+        llm_search=llm_union(rows, "llm_search"), llm_review=llm_union(rows, "llm_review"),
     )
     rec["year"], estimated = project_year(rows)
     rec["date"] = project_date(rows, rec["year"])
@@ -381,7 +395,8 @@ def project_date(rows, year):
 
 def csv_row(rec):
     return {**rec, "organizations": "; ".join(f"{o['name']} ({o['role']})" for o in rec["organizations"]),
-            "countries": "; ".join(rec["countries"]), "sources": "; ".join(s["link"] for s in rec["sources"])}
+            "countries": "; ".join(rec["countries"]), "sources": "; ".join(s["link"] for s in rec["sources"]),
+            "llm_search": "; ".join(rec["llm_search"]), "llm_review": "; ".join(rec["llm_review"])}
 
 
 def main():

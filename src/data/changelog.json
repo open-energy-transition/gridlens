@@ -2,6 +2,12 @@
   {
     "date": "26 Dec 2026",
     "tag": "method",
+    "title": "Each project names the language models used",
+    "description": "Every project now lists the language models used for its search and for its review (open-weight models run on our own hardware, or commercial models), shown on the project and in both downloads. Review notes no longer name a model; the new fields do."
+  },
+  {
+    "date": "26 Dec 2026",
+    "tag": "method",
     "title": "New design in Open Energy Transition's colours",
     "description": "GridLens is now dark, in Open Energy Transition's brand: open-source tools are red and proprietary tools amber in every chart, and dot charts pick their dot size by themselves. The headline numbers and the dot field show before the full catalogue loads (about 4 s instead of 25 s to first text on a slow phone), and a pinned country panel on the map lists every tool used there. A brand kit page (/about/brand) offers the logos, colours and share image."
   },

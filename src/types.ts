@@ -36,6 +36,10 @@ export interface CatalogueRecord {
   date?: string | null;
   /** true when the year is an estimate (no printed date); shown as "≈2021". */
   year_estimated?: boolean;
+  /** Language models that found the project's sources and extracted its rows (e.g. "Qwen4-35B-A3B (local)"). */
+  llm_search?: string[];
+  /** Language models that checked its rows against the sources. */
+  llm_review?: string[];
 }
 
 export interface ProjectOrg {

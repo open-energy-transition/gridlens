@@ -73,10 +73,3 @@ export function coversCountry(record: CatalogueRecord, country: string): ScopeLe
   return null;
 }
 
-/** Build a display label for a scope. */
-export function scopeLabel(record: CatalogueRecord): string {
-  if (record.region_label) {
-    return `${record.region_label} study`;
-  }
-  return SCOPE_LABELS[record.geo_scope as ScopeLevel] ?? 'Study';
-}

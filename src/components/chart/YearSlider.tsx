@@ -27,7 +27,7 @@ export default function YearSlider({ id }: { id: string }) {
 }
 
 /** Projects (with the other filters applied) whose year is unknown: the ones a period leaves out. */
-export function useUndatedCount(id: string, ignore: Parameters<typeof useChart>[1] = [], scope?: (r: CatalogueRecord) => boolean) {
+function useUndatedCount(id: string, ignore: Parameters<typeof useChart>[1] = [], scope?: (r: CatalogueRecord) => boolean) {
   const { filters, catalogue } = useChart(id, ignore);
   return useMemo(() => {
     const f = { ...filters, period: 'All' };

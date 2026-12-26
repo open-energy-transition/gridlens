@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Link, slug } from '../lib/router';
+import { slug } from '../lib/router';
+import Link from '../components/common/Link';
 import { ArrowRight } from 'lucide-react';
 import { filtersToSearch } from '../lib/filterParams';
 import { OPEN_SOURCE, PROPRIETARY, swatch } from '../lib/colors';

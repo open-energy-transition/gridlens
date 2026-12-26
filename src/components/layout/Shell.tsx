@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight, ChevronDown, Menu, Search, X } from 'lucide-react';
-import { Link, PAGES, SECTIONS, slug, type Route } from '../../lib/router';
+import { PAGES, SECTIONS, slug, type Route } from '../../lib/router';
+import Link from '../common/Link';
+import { REPO, SUGGEST_URL } from '../../lib/links';
 import { catalogueUpdated, TOOLS } from '../../lib/tools';
 import { formatDate } from '../../lib/dates';
 import ToolLogo from '../common/ToolLogo';
@@ -9,8 +11,6 @@ import AskBox from '../common/AskBox';
 import { OPEN_SOURCE, PROPRIETARY, swatch } from '../../lib/colors';
 import VillageNight from '../common/VillageNight';
 
-const REPO = 'https://github.com/open-energy-transition/gridlens';
-export const SUGGEST_URL = `${REPO}/issues/new/choose`;
 
 /** Footer link columns; `file`: a static file in public/, loaded outside the router. */
 const FOOTER_COLUMNS: { title: string; links: { label: string; href: string; file?: boolean }[] }[] = [
@@ -43,12 +43,6 @@ const FOOTER_COLUMNS: { title: string; links: { label: string; href: string; fil
 ];
 const THIS_YEAR = new Date().getFullYear();
 const FOOT_LINK = 'inline-flex min-h-11 items-center gap-1 text-ink-300 transition-colors hover:text-ink-50 md:min-h-9';
-
-/** A prefilled data-correction issue for one project. */
-export function correctionUrl(projectId: string, title: string): string {
-  const entry = `${title} (${projectId}), https://gridlens.org/projects?q=${encodeURIComponent(projectId)}`;
-  return `${REPO}/issues/new?template=data_correction.yml&entry=${encodeURIComponent(entry)}`;
-}
 
 /** Whether the page is scrolled at all: the header bar then shows its hairline edge. */
 function useScrolled() {
