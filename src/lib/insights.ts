@@ -47,6 +47,12 @@ export function decisionOf(r: CatalogueRecord): string {
   return r.decision_type || OTHER_DECISION;
 }
 
+/** The decisions a project informed: its primary one, then its optional second one. Filters match either. */
+export function decisionsOf(r: CatalogueRecord): string[] {
+  const primary = decisionOf(r);
+  return r.decision_also && r.decision_also !== primary ? [primary, r.decision_also] : [primary];
+}
+
 /** Projects per tool and decision type: "which tools are used for which purpose". */
 export function purposeMatrix(records: CatalogueRecord[], includeOther = false) {
   const tools = new Map<string, Map<string, number>>();

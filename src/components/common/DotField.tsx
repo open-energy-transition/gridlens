@@ -4,7 +4,7 @@ import { dotAt, LABEL_GAP, packField } from '../../lib/field';
 import { isOpenSource } from '../../lib/tools';
 import { projectImpact, type Impact } from '../../lib/impact';
 import { OPEN_SOURCE, PROPRIETARY } from '../../lib/colors';
-import { dateKey, formatDate } from '../../lib/dates';
+import { dateKey, ESTIMATED_YEAR, projectDate } from '../../lib/dates';
 import { Link, navigate, projectHref, slug } from '../../lib/router';
 
 interface Dot { x: number; y: number; r: number; at: number; rec: CatalogueRecord }
@@ -178,7 +178,7 @@ export default function DotField({ catalogue, className = '', interactive = true
             style={{ left: Math.min(Math.max(at.x, 124), Math.max(124, size.w - 124)), top: at.y }}>
             <p className="line-clamp-2 text-ink-50">{at.rec.project_title || at.rec.source_title}</p>
             <p className="mt-1 text-ink-400">
-              {at.rec.tool_name} · {at.rec.organizations[0]?.name ?? at.rec.institution_name} · {formatDate(at.rec.date, at.rec.year)}
+              {at.rec.tool_name} · {at.rec.organizations[0]?.name ?? at.rec.institution_name} · <span title={at.rec.year_estimated ? ESTIMATED_YEAR : undefined}>{projectDate(at.rec)}</span>
             </p>
             {hover.touch && <button type="button" onClick={() => open(at)} className="mt-1.5 text-brand-300 underline decoration-brand-700 underline-offset-2">Open this project</button>}
           </div>

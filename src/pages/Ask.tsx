@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, ArrowUpRight, Check, Copy, Cpu, Lock, Search, Sparkles } from 'lucide-react';
 import type { CatalogueRecord } from '../types';
 import { Link } from '../lib/router';
+import { projectYear } from '../lib/dates';
 import { filtersToSearch } from '../lib/filterParams';
 import { buildOrgIndex, describe, parseQuestion, runCompare, runQuery, type AskQuery, type CompareColumn } from '../lib/ask';
 import { PRESETS, interpret, summarize, type Provider, type Summary } from '../lib/askAi';
@@ -225,7 +226,7 @@ export default function Ask({ catalogue }: { catalogue: CatalogueRecord[] }) {
                   <li key={r.project_id} className="py-3">
                     <p className="text-ink-100">{r.project_title || r.source_title}</p>
                     <p className="mt-0.5 text-sm text-ink-400">
-                      {r.tool_name} · {r.organizations.slice(0, 3).map((o) => o.name).join(', ')} · {r.country_label}{r.year ? ` · ${r.year}` : ''}
+                      {r.tool_name} · {r.organizations.slice(0, 3).map((o) => o.name).join(', ')} · {r.country_label}{r.year ? ` · ${projectYear(r)}` : ''}
                     </p>
                     {r.sources[0]?.link && (
                       <a href={r.sources[0].link.split(';')[0]} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-sm text-brand-300 hover:text-brand-200">
@@ -374,7 +375,7 @@ function AiSummary({ summary, label, total }: { summary: { state: string; data?:
                 <li key={r.project_id} id={`cite-${i + 1}`}>
                   [{i + 1}] {r.sources[0]?.link
                     ? <a href={r.sources[0].link.split(';')[0]} target="_blank" rel="noreferrer" className="text-ink-300 underline decoration-ink-600 underline-offset-2 hover:text-ink-100">{r.project_title || r.source_title}</a>
-                    : r.project_title || r.source_title} · {r.tool_name} · {r.country_label}{r.year ? ` · ${r.year}` : ''}
+                    : r.project_title || r.source_title} · {r.tool_name} · {r.country_label}{r.year ? ` · ${projectYear(r)}` : ''}
                 </li>
               ))}
             </ol>

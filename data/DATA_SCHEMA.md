@@ -74,6 +74,7 @@ explanation of *why*.
 | `summary` | no | One sentence on what the organization did with the tool and which decision it informed, from the evidence only, e.g. "Used PLEXOS to model the 2024 Integrated System Plan." Shown in the Grid decisions section and when a project is opened. |
 | `decision_type` | no | One of the enum values in `data/schema.json` **Set it with `decision_basis` when you review a row** (see the Derived field section below); left blank, `scripts/sync_dataset.py` applies keyword rules. |
 | `decision_basis` | no | `documented` or `inferred`; required when `decision_type` is set (see below). |
+| `decision_also` | no | Optional second decision the evidence shows the project also informed (same categories, never `Not specified`, never the same as `decision_type`). Filters match either decision; charts count `decision_type` only. |
 | `evidence_strength` | yes | `HIGH`, `MEDIUM`, or `LOW` — set this directly based on the evidence standards below (first-person document = HIGH, vendor case-study/third-party mention = MEDIUM, weak/indirect = LOW). |
 | `source_type` | no | e.g. `research_finding`, `news_release`, `academic_paper`, `procurement_notice`, `official_methodology`. |
 | `source_title` | no | Title of the source document. |
@@ -90,6 +91,7 @@ explanation of *why*.
 | `project_title` | no | A human-readable title for the project/study. Falls back to `source_title` of the lead row. |
 | `study_countries` | no | Country labels the study models (a multi-country regional study). Distinct from `country_label` which is the organization's home country. |
 | `study_year` | no | Year of the study or decision, when known. Without it the app uses the latest year in `source_date`, the source URL path or the project title. |
+| `year_estimated` | no | `true` when `study_year` is an estimate (first web-archive capture of the document, base years or other content cues), not a printed date; `notes` give the basis (`Estimated year: <YYYY> (<how>: <evidence>)`). The app uses it only when no source gives a year and shows it as "≈2021". |
 | `study_region` | no | Region a multi-country or global study covers, e.g. `European Union`, `Europe`, `Global`. Filtering by a country in that region includes the study. |
 | `geo_scope` | no | Geographic scope of the study: `national` (one country), `multi_country` (regional or multiple countries), `global` (worldwide). Auto-derived from `country_label` if not set. |
 
@@ -148,6 +150,10 @@ Tie-breaks (pick the first that fits):
 `inferred` when it follows only from context; the UI marks inferred decisions. Rows reviewed this way carry
 both fields. A row without `decision_type` gets one from keyword rules on a specific `use_case`
 (`resolve_decision()` in `scripts/sync_dataset.py`), otherwise `Not specified`.
+
+`decision_also` names a second decision only when the evidence shows the project clearly informed it too
+(e.g. a market-reform study that is also a policy assessment). Filters match a project by either decision;
+charts and counts use the primary `decision_type`.
 
 ## Evidence standards
 

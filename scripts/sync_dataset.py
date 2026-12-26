@@ -50,8 +50,9 @@ APP_SCHEMA = [
     "tool_category", "use_case", "summary", "evidence_strength", "source_type", "source_group",
     "source_title", "source_date", "source_link", "exact_snippet_or_quote",
     "why_it_supports_the_claim", "notes", "dataset_origin",
-    "decision_type", "decision_basis",
+    "decision_type", "decision_basis", "decision_also",
     "project_id", "project_title", "organizations", "countries", "geo_scope", "region_label", "sources", "year", "date",
+    "year_estimated",
 ]
 
 # The dashboard tracks only the tools listed in src/data/tools.json; rows for
@@ -188,7 +189,8 @@ def map_record(row):
     if not use_case:
         use_case = ROLE_USE_CASE_FALLBACK.get((row.get("role") or "").strip(), "")
     decision_type, decision_basis = resolve_decision(row)
-    return {
+    decision_also = (row.get("decision_also") or "").strip()
+    rec = {
         "country_label": row.get("country_label", "").strip(),
         "institution_name": row.get("institution_name", "").strip(),
         "institution_category": row.get("institution_category", "").strip(),
@@ -211,6 +213,10 @@ def map_record(row):
         "decision_type": decision_type,
         "decision_basis": decision_basis,
     }
+    # Optional second decision: only next to a reviewed primary, never a repeat of it (absent otherwise).
+    if decision_also and decision_also not in (decision_type, DECISION_TYPE_FALLBACK):
+        rec["decision_also"] = decision_also
+    return rec
 
 
 # --- Projects ---------------------------------------------------------
@@ -309,9 +315,11 @@ def project_record(rows):
                            rec["source_title"]),
         organizations=list(orgs.values()), countries=countries, geo_scope=geo_scope, region_label=region,
         sources=list(sources.values()),
-        year=project_year(rows),
     )
+    rec["year"], estimated = project_year(rows)
     rec["date"] = project_date(rows, rec["year"])
+    if estimated:
+        rec["year_estimated"] = True
     return rec
 
 
@@ -320,20 +328,24 @@ THIS_YEAR = datetime.date.today().year
 
 
 def project_year(rows):
-    """Year of the study: study_year or study_date if set, else the latest year in a source date or a source URL path
-    (".../2024/05/..."), else the first year in the title ("IGCEP 2024-34" -> 2024). Years after this
-    year are plan horizons, not study dates, and are ignored. None when the sources do not say."""
-    explicit = [int(r["study_year"]) for r in rows if r.get("study_year")]
+    """(year, estimated): study_year or study_date if set, else the latest year in a source date or a source URL path
+    (".../2024/05/..."), else the first year in the title ("IGCEP 2024-34" -> 2024), else a study_year marked
+    year_estimated (estimated = True). Years after this year are plan horizons, not study dates, and are ignored.
+    (None, False) when the sources do not say."""
+    explicit = [int(r["study_year"]) for r in rows if r.get("study_year") and not r.get("year_estimated")]
     explicit += [int(normalize_date(r["study_date"])[:4]) for r in rows if normalize_date(r.get("study_date"))]
     if explicit:
-        return max(explicit)
+        return max(explicit), False
     dated = [int(y) for r in rows for y in YEAR.findall(r.get("source_date") or "")]
     dated += [int(y) for r in rows for y in re.findall(r"/(19[89]\d|20[0-4]\d)/", r.get("source_url") or "")]
     dated = [y for y in dated if y <= THIS_YEAR]
     if dated:
-        return max(dated)
+        return max(dated), False
     titled = [int(y) for r in rows for y in YEAR.findall(r.get("project_title") or "") if int(y) <= THIS_YEAR]
-    return min(titled) if titled else None
+    if titled:
+        return min(titled), False
+    estimated = [int(r["study_year"]) for r in rows if r.get("study_year") and r.get("year_estimated")]
+    return (max(estimated), True) if estimated else (None, False)
 
 
 MONTH_NAMES = {m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"))}

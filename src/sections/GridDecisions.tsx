@@ -8,10 +8,10 @@ import { matcher, single, valuesOf } from '../lib/multi';
 import { useUrlState } from '../lib/urlState';
 import { IMPACT_INFO, IMPACT_ORDER, projectImpact, rankProjects, type Impact } from '../lib/impact';
 import { orgGroup, orgGroupLabel } from '../lib/orgTypes';
-import { DECISION_INFO, DECISION_TYPES, decisionOf } from '../lib/insights';
+import { DECISION_INFO, DECISION_TYPES, decisionsOf } from '../lib/insights';
 import { Link, slug } from '../lib/router';
 import { filtersToSearch } from '../lib/filterParams';
-import { formatDate } from '../lib/dates';
+import { ESTIMATED_YEAR, projectDate } from '../lib/dates';
 
 /** Impact as dot size, as in the overview's field: the larger the dot, the closer to a real grid decision. */
 const IMPACT_DOT: Record<Impact, string> = { high: 'h-2.5 w-2.5', medium: 'h-[7px] w-[7px]', low: 'h-1 w-1' };
@@ -44,7 +44,7 @@ export function ProjectRow({ r }: { r: CatalogueRecord }) {
           ))}
         </p>
         <p className="mt-1 text-xs text-ink-500">
-          {[<span key="d" className={r.year ? '' : 'italic text-ink-500'}>{formatDate(r.date, r.year)}</span>, <Link key="t" href={`/tools/${slug(r.tool_name)}`} className="text-ink-300 hover:text-ink-50">{r.tool_name}</Link>,
+          {[<span key="d" className={r.year ? '' : 'italic text-ink-500'} title={r.year_estimated ? ESTIMATED_YEAR : undefined}>{projectDate(r)}</span>, <Link key="t" href={`/tools/${slug(r.tool_name)}`} className="text-ink-300 hover:text-ink-50">{r.tool_name}</Link>,
             <span key="w" title={r.countries.join(', ')}>{where}</span>, orgGroupLabel(orgGroup(r)),
             r.decision_basis !== 'documented' ? 'decision inferred' : null]
             .filter(Boolean)
@@ -75,12 +75,13 @@ export default function GridDecisions() {
   const country = single(filters.country);
   const counts = useMemo(() => {
     const m = new Map<string, number>();
-    for (const r of all) m.set(decisionOf(r), (m.get(decisionOf(r)) ?? 0) + 1);
+    // A tab counts the projects it lists: those informing the decision as their primary or second one.
+    for (const r of all) for (const d of decisionsOf(r)) m.set(d, (m.get(d) ?? 0) + 1);
     return m;
   }, [all]);
   const types = DECISION_TYPES.filter((d) => counts.get(d));
   const chosen = valuesOf(filters.decision);
-  const records = useMemo(() => all.filter((r) => matcher(filters.decision)(decisionOf(r))), [all, filters.decision]);
+  const records = useMemo(() => all.filter((r) => decisionsOf(r).some(matcher(filters.decision))), [all, filters.decision]);
   const type = chosen.length === 1 ? chosen[0] : 'All';
   const [shownParam, setShownParam] = useUrlState('decisions_n', String(PAGE));
   const shown = Math.max(PAGE, Number(shownParam) || PAGE);
