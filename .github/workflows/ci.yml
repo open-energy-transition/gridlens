@@ -6,7 +6,24 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
+  new-links:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # the pull request merged into main; HEAD^1 is main
+          persist-credentials: false
+      # Uses main's copy of the script, so a pull request cannot switch the check off by editing it.
+      - name: Check the links this pull request adds
+        run: |
+          git show HEAD^1:scripts/check_links.py > "$RUNNER_TEMP/check_links.py" || cp scripts/check_links.py "$RUNNER_TEMP/"
+          python3 "$RUNNER_TEMP/check_links.py" HEAD^1
+
   validate-and-build:
     runs-on: ubuntu-latest
     steps:
