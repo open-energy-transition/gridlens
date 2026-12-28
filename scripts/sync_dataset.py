@@ -220,7 +220,7 @@ def map_record(row):
 
 
 # Language models named in data/schema.json, in display order (local first, then cloud; unknown/none last).
-LLM_ORDER = ["Qwen3.8-27B (local)", "Qwen3.6-35B-A3B (local)", "Qwen4-35B-A3B (local)", "Claude Opus 5.5",
+LLM_ORDER = ["Qwen3.8-27B (local)", "Qwen3.6-35B-A3B (local)", "Qwen4-35B-A3B (local)", "Claude Opus 5.5", "Claude Opus 5.6",
              "none", "unknown"]
 
 
