@@ -1,5 +1,17 @@
 [
   {
+    "date": "28 Dec 2026",
+    "tag": "method",
+    "title": "A study's year no longer comes from the upload folder",
+    "description": "When a source has its own date, that date now gives the project's year. Before, a later year in the link won, so a 2021 study stored under /2024/01/ was shown as 2024. The year changes for 293 projects (91 in the United States), nearly all to an earlier one. The year in a link is still used for a source without a date."
+  },
+  {
+    "date": "28 Dec 2026",
+    "tag": "reclassified",
+    "title": "United States: dates corrected, repeated Carolinas plans merged",
+    "description": "Six dates now follow the cover of the linked document (SPP 20-Year Assessment and 2024 ITP, NYISO New York City PPTN assessment, The Next Decade in PJM, North Carolina Power Pathways, PacifiCorp's PLEXOS benchmark). The Carolinas plans for 2018-2028, 2019-2029 and 2022 were each listed twice and are now one project each, and Duke Energy's 2022 ELCC study is separate from the 2025 one. 11,324 to 11,321 projects."
+  },
+  {
     "date": "26 Dec 2026",
     "tag": "method",
     "title": "Each project names the language models used",

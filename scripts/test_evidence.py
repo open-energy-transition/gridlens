@@ -99,6 +99,27 @@ class Audit(unittest.TestCase):
         self.assertEqual(found["single_project_grid_org"], [])  # Coordinador has two projects here
 
 
+class ProjectYear(unittest.TestCase):
+    """An upload folder in the link (".../2024/01/2021-Study.pdf") is not the date of the study."""
+    upload = "https://x.org/wp-content/uploads/2024/01/2021-Study.pdf"
+
+    def test_source_date_beats_the_upload_folder(self):
+        rows = [{"source_date": "2021-06-01", "source_url": self.upload}]
+        self.assertEqual(sd.project_year(rows), (2021, False))
+        self.assertEqual(sd.project_date(rows, 2021), "2021-06-01")
+
+    def test_folder_year_still_dates_a_source_without_a_date(self):
+        self.assertEqual(sd.project_year([{"source_url": self.upload}]), (2024, False))
+        self.assertEqual(sd.project_year([{"source_date": "2045", "source_url": self.upload}]), (2024, False))
+
+    def test_latest_source_of_a_project_wins(self):
+        rows = [{"source_date": "2021-06-01", "source_url": self.upload}, {"source_url": "https://x.org/2023/05/final.pdf"}]
+        self.assertEqual(sd.project_year(rows), (2023, False))
+
+    def test_study_date_beats_both(self):
+        self.assertEqual(sd.project_year([{"study_date": "2019-08", "source_date": "2015", "source_url": self.upload}]), (2019, False))
+
+
 if __name__ == "__main__":
     unittest.main()
 
