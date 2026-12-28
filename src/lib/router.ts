@@ -7,11 +7,11 @@ export const PAGES = [
   { path: '/projects', label: 'Projects & data', title: 'Projects & data · GridLens' },
   { path: '/ask', label: 'Ask', title: 'Ask · GridLens' },
   { path: '/about', label: 'Methodology', title: 'About & methodology · GridLens' },
+  { path: '/about/cite', label: 'Cite & media', title: 'Cite & media · GridLens' },
   { path: '/about/changelog', label: 'Changelog', title: 'Changelog · GridLens' },
   { path: '/about/support', label: 'Support GridLens', title: 'Support GridLens · GridLens' },
   { path: '/about/contact', label: 'Contact', title: 'Contact · GridLens' },
   { path: '/about/legal', label: 'Legal & privacy', title: 'Legal & privacy · GridLens' },
-  { path: '/about/brand', label: 'Brand kit', title: 'Brand kit · GridLens' },
 ] as const;
 
 export type PagePath = (typeof PAGES)[number]['path'] | '/tools';
@@ -39,7 +39,7 @@ export function projectHref(projectId: string): string {
 const RENAMED_SLUGS: Record<string, string> = { 'digsilent-powerfactory': 'powerfactory' };
 
 /** Pages that moved; old links keep working (the old path is also prerendered, see vite.config.ts). */
-export const MOVED_PAGES: Record<string, string> = { '/about/fund': '/about/support' };
+export const MOVED_PAGES: Record<string, string> = { '/about/fund': '/about/support', '/about/brand': '/about/cite' };
 
 export interface Route {
   page: PagePath;

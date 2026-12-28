@@ -88,8 +88,8 @@ domain; any static host works).
   with an AI provider of the reader's choice.
 - **About** — methodology with coverage levels (Bronze, Silver, Gold,
   Diamond: how thoroughly each country and tool has been searched),
-  Changelog, Support GridLens (`/about/support`), Brand kit
-  (`/about/brand`), Contact and Legal.
+  Cite & media (`/about/cite`: how to cite, logos, colours), Changelog,
+  Support GridLens (`/about/support`), Contact and Legal.
 
 Filters (country, years, tool, sector, grid decision, impact…) are shared
 by every chart and kept in the URL together with each chart's own settings,
