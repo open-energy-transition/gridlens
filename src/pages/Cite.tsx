@@ -106,39 +106,53 @@ function LogoCard({ id, name, note, wide }: (typeof LOGOS)[number]) {
   );
 }
 
-/** Media / brand kit: logo files, colours, type, usage rules, how to cite, the share image and the OET credit. */
-export default function Brand() {
-  const cite = `GridLens (2026). Public evidence of energy system model use. Open Energy Transition. https://gridlens.org (accessed ${today()}). Data: CC BY 4.0.`;
+/** Concept DOI on Zenodo: always opens the latest release. Title and author as in CITATION.cff and the README. */
+const DOI = '10.5281/zenodo.25670123';
+const TITLE = 'GridLens: public evidence of the energy system models used for grid decisions';
+
+/** How to cite, then the media kit: logo files, colours, type, usage rules, the share image and the OET credit. */
+export default function Cite() {
+  const cite = `Open Energy Transition (2026). ${TITLE}. Zenodo. https://doi.org/${DOI} (accessed ${today()}).`;
   const credit = 'Source: GridLens (gridlens.org), Open Energy Transition';
-  const bibtex = `@misc{gridlens,
-  title        = {GridLens: public evidence of energy system model use},
-  author       = {{Open Energy Transition}},
-  year         = {2026},
-  howpublished = {\\url{https://gridlens.org}},
-  note         = {Data licensed CC BY 4.0. Accessed ${today()}}
-}`;
+  const bibtex = `@misc{gridlens,\n  title     = {{${TITLE}}},\n  author    = {{Open Energy Transition}},\n  year      = {2026},\n  publisher = {Zenodo},\n  doi       = {${DOI}},\n  url       = {https://doi.org/${DOI}},\n  note      = {Accessed ${today()}}\n}`;
   return (
     <div>
-      <AboutTabs current="/about/brand" />
-      <p className="mt-10 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-600">Media</p>
-      <h1 className="font-display mt-2 text-5xl text-ink-50">Brand kit</h1>
+      <AboutTabs current="/about/cite" />
+      <h1 className="font-display mt-10 text-5xl text-ink-50">Cite &amp; media</h1>
       <BrushDots wide className="mt-4" />
-      <p className="mt-4 max-w-2xl text-lg text-ink-300">Logos, colours and type for writing about GridLens, and how to cite it.</p>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <a href={`${B}gridlens-brand-kit.zip`} download
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink-50 px-5 text-sm font-medium text-ink-950 transition-colors hover:bg-ink-200">
-          <Download size={16} />Download all assets (ZIP)
-        </a>
-        <a href="#cite" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink-700 bg-ink-950 px-5 text-sm text-ink-100 transition-colors hover:border-ink-500">How to cite</a>
-      </div>
-      <p className="mt-3 text-xs text-ink-500">Logos, share image, GitHub social previews, site icons, OET logos and short descriptions (50 and 100 words).</p>
-
+      <p className="mt-4 max-w-2xl text-lg text-ink-300">How to cite GridLens, and logos, colours and type for writing about it.</p>
       <div className="mt-12 space-y-14">
+        <Section id="cite" title="How to cite" intro="The data is free to use under CC BY 4.0 as long as you credit GridLens, in the figure or text itself.">
+          <div className="space-y-4">
+            {[{ label: 'Citation', text: cite }, { label: 'Credit line for charts', text: credit }, { label: 'BibTeX', text: bibtex }].map((c) => (
+              <div key={c.label} className="rounded-xl border border-ink-700 bg-ink-950">
+                <div className="flex items-center justify-between gap-3 border-b border-ink-700 px-4 py-2">
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-400">{c.label}</p>
+                  <CopyButton text={c.text} label={`Copy ${c.label.toLowerCase()}`} />
+                </div>
+                <pre className={`overflow-x-auto px-4 py-3 font-mono text-[13px] leading-relaxed text-ink-100 ${c.label === 'BibTeX' ? 'whitespace-pre' : 'whitespace-pre-wrap break-words'}`}>{c.text}</pre>
+              </div>
+            ))}
+            <ul className="max-w-3xl list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink-300 marker:text-ink-600">
+              <li>The DOI opens the latest release. If your numbers depend on one release, cite that release's own DOI, listed on <a className={a} href={`https://doi.org/${DOI}`} target="_blank" rel="noreferrer">Zenodo</a>.</li>
+              <li>For a single chart, add the link from its copy-link button, so readers see the same filters and years.</li>
+              <li>Quotes belong to their authors: cite the original source when you use one.</li>
+            </ul>
+          </div>
+        </Section>
+
         <Section id="logo" title="Logo" intro="The lockup is the main version. The icon is a lens drawn as a ring of growing dots, red for open-source tools and amber for proprietary ones, around one dot in focus. GridLens is dark, so the dark versions come first; each logo also has a version for light backgrounds.">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
             {LOGOS.map((l) => <LogoCard key={l.id} {...l} />)}
           </div>
           <p className="mt-4 text-xs text-ink-500">PNGs have transparent backgrounds (lockup and wordmark 480 px tall, icon and symbol 1024 px). The wordmark is Newsreader set as outlines, so the SVGs need no font.</p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <a href={`${B}gridlens-brand-kit.zip`} download
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink-50 px-5 text-sm font-medium text-ink-950 transition-colors hover:bg-ink-200">
+              <Download size={16} />Download all assets (ZIP)
+            </a>
+            <p className="text-xs text-ink-500">Logos, share image, GitHub social previews, site icons, OET logos and short descriptions (50 and 100 words).</p>
+          </div>
         </Section>
 
         <Section id="colours" title="Colours" intro="Red and amber carry the licence split in every chart. Keep red for open source and amber for proprietary tools when you redraw our figures.">
@@ -202,21 +216,6 @@ export default function Brand() {
                 <li>Swap the licence colours in redrawn charts.</li>
               </ul>
             </div>
-          </div>
-        </Section>
-
-        <Section id="cite" title="How to cite" intro="Please credit GridLens in the figure or text itself and link to the page you used; the data is CC BY 4.0.">
-          <div className="space-y-4">
-            {[{ label: 'Citation', text: cite }, { label: 'Credit line for charts', text: credit }, { label: 'BibTeX', text: bibtex }].map((c) => (
-              <div key={c.label} className="rounded-xl border border-ink-700 bg-ink-950">
-                <div className="flex items-center justify-between gap-3 border-b border-ink-700 px-4 py-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-400">{c.label}</p>
-                  <CopyButton text={c.text} label={`Copy ${c.label.toLowerCase()}`} />
-                </div>
-                <pre className={`overflow-x-auto px-4 py-3 font-mono text-[13px] leading-relaxed text-ink-100 ${c.label === 'BibTeX' ? 'whitespace-pre' : 'whitespace-pre-wrap break-words'}`}>{c.text}</pre>
-              </div>
-            ))}
-            <p className="text-sm text-ink-400">Every chart on the site has a copy-link button; cite that link so readers see the same filters and years.</p>
           </div>
         </Section>
 

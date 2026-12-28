@@ -18,7 +18,7 @@ const Changelog = lazy(() => import('./pages/Changelog'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Support = lazy(() => import('./pages/Support'));
 const Legal = lazy(() => import('./pages/Legal'));
-const Brand = lazy(() => import('./pages/Brand'));
+const Cite = lazy(() => import('./pages/Cite'));
 const Ask = lazy(() => import('./pages/Ask'));
 
 const EMPTY: CatalogueRecord[] = [];
@@ -99,7 +99,7 @@ export default function App() {
             {route.page === '/about/support' && page((c) => <Support catalogue={c} />)}
             {route.page === '/about/contact' && <Contact />}
             {route.page === '/about/legal' && <Legal />}
-            {route.page === '/about/brand' && <Brand />}
+            {route.page === '/about/cite' && <Cite />}
           </Suspense>
         </div>
       </Shell>

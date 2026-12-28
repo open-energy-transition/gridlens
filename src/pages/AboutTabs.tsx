@@ -5,7 +5,7 @@ import Link from '../components/common/Link';
 /** Tabs shared by the About pages: methodology, changelog, contact. */
 export default function AboutTabs({ current }: { current: PagePath }) {
   const nav = useRef<HTMLElement>(null);
-  // Phones: the row scrolls sideways; the current tab is brought into it (Brand kit is last and was off-screen).
+  // Phones: the row scrolls sideways; the current tab is brought into it (the last ones start off-screen).
   useEffect(() => {
     const n = nav.current;
     const a = n?.querySelector<HTMLElement>('[aria-current=page]');

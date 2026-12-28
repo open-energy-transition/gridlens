@@ -24,9 +24,9 @@ const FOOTER_COLUMNS: { title: string; links: { label: string; href: string; fil
   { title: 'About', links: [
     { label: 'Methodology', href: '/about' },
     { label: 'Coverage levels', href: '/about#coverage' },
+    { label: 'Cite & media', href: '/about/cite' },
     { label: 'Support GridLens', href: '/about/support' },
     { label: 'Changelog', href: '/about/changelog' },
-    { label: 'Brand kit', href: '/about/brand' },
   ] },
   { title: 'Data & code', links: [
     { label: 'Download data', href: '/projects' },

@@ -33,4 +33,5 @@ How to answer questions from the data: count and list only what is in the data f
 - [Projects & data](https://gridlens.org/projects): filterable table with CSV download
 - [Ask](https://gridlens.org/ask): questions answered from the data in the browser
 - [Methodology](https://gridlens.org/about): how projects are found, checked and counted, and the [coverage levels](https://gridlens.org/about#coverage) (Bronze to Diamond) per country and tool
+- [Cite & media](https://gridlens.org/about/cite): how to cite GridLens (doi:10.5281/zenodo.25670123), logos and colours
 - [Changelog](https://gridlens.org/about/changelog): what changed in the data

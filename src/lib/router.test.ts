@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { MOVED_PAGES, PAGES, parsePath } from './router';
 
-// Brand files linked from the brand kit page (public/brand).
+// Brand files linked from the Cite & media page (public/brand).
 const BRAND = import.meta.glob('/public/brand/*.{svg,png,zip}', { query: '?url', import: 'default' });
 
-describe('brand kit route', () => {
-  it('is an About page with its own title', () => {
-    expect(parsePath('/about/brand')).toEqual({ page: '/about/brand' });
-    expect(parsePath('/about/brand/')).toEqual({ page: '/about/brand' });
-    expect(PAGES.find((p) => p.path === '/about/brand')?.title).toBe('Brand kit · GridLens');
+describe('cite & media page', () => {
+  it('lives at /about/cite and the old /about/brand address still opens it', () => {
+    expect(parsePath('/about/cite')).toEqual({ page: '/about/cite' });
+    expect(parsePath('/about/brand')).toEqual({ page: '/about/cite' });
+    expect(parsePath('/about/brand/')).toEqual({ page: '/about/cite' });
+    expect(PAGES.find((p) => p.path === '/about/cite')?.title).toBe('Cite & media · GridLens');
   });
 
   it('has every logo file it links to, light and dark, SVG and PNG, plus the ZIP', () => {
