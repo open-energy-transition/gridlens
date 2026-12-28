@@ -129,6 +129,7 @@ scripts/                         Python 3, standard library only
   sync_dataset.py                regenerates the merged CSV + the app's JSON
   audit_dataset.py               audits the published data for recurring errors (run in CI)
   check_evidence.py              re-checks quotes, dead links and dates against the sources
+  check_links.py                 flags suspicious links a pull request adds (run in CI)
   merge_batches.py               merges parallel research batches into catalogue.jsonl
   export_known_institutions.py   writes research/known_institutions.csv
   fetch_contributors.py          refreshes src/data/contributors.json from GitHub
