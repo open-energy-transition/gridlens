@@ -341,18 +341,28 @@ YEAR = re.compile(r"(?<!\d)(19[89]\d|20[0-4]\d)(?!\d)")
 THIS_YEAR = datetime.date.today().year
 
 
+def source_years(row):
+    """Years a source gives: from its date, else from its URL path (".../2024/05/..."). The path comes second because it
+    is often only the upload folder: ".../uploads/2024/01/2021-Study.pdf". Years after this year are ignored."""
+    in_date = YEAR.findall(row.get("source_date") or "")
+    in_path = re.findall(r"/(19[89]\d|20[0-4]\d)/", row.get("source_url") or "")
+    for years in (in_date, in_path):
+        past = [int(y) for y in years if int(y) <= THIS_YEAR]
+        if past:
+            return past
+    return []
+
+
 def project_year(rows):
-    """(year, estimated): study_year or study_date if set, else the latest year in a source date or a source URL path
-    (".../2024/05/..."), else the first year in the title ("IGCEP 2024-34" -> 2024), else a study_year marked
-    year_estimated (estimated = True). Years after this year are plan horizons, not study dates, and are ignored.
+    """(year, estimated): study_year or study_date if set, else the latest year of its sources (source_years), else the
+    first year in the title ("IGCEP 2024-34" -> 2024), else a study_year marked year_estimated (estimated = True).
+    Years after this year are plan horizons, not study dates, and are ignored.
     (None, False) when the sources do not say."""
     explicit = [int(r["study_year"]) for r in rows if r.get("study_year") and not r.get("year_estimated")]
     explicit += [int(normalize_date(r["study_date"])[:4]) for r in rows if normalize_date(r.get("study_date"))]
     if explicit:
         return max(explicit), False
-    dated = [int(y) for r in rows for y in YEAR.findall(r.get("source_date") or "")]
-    dated += [int(y) for r in rows for y in re.findall(r"/(19[89]\d|20[0-4]\d)/", r.get("source_url") or "")]
-    dated = [y for y in dated if y <= THIS_YEAR]
+    dated = [y for r in rows for y in source_years(r)]
     if dated:
         return max(dated), False
     titled = [int(y) for r in rows for y in YEAR.findall(r.get("project_title") or "") if int(y) <= THIS_YEAR]
