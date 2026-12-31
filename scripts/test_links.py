@@ -96,6 +96,15 @@ class PullRequest(unittest.TestCase):
         self.assertIn(f"malware/phishing list: {WEB}www.evil.example/a.pdf (in src/new page.tsx)".replace("http", "hxxp"), out)
         self.assertNotIn("http", out)
 
+    def test_trusted_site_passes_but_only_the_list_is_ignored(self):
+        self.write("README.md", f"{WEB}www.baringa.com/a.pdf\n")
+        self.commit()
+        self.assertEqual(self.check(threats=("baringa.com",))[0], 0)
+        for link in ("www.baringa.com/setup.exe", "baringa.com.evil.example/a.pdf"):
+            self.write("README.md", f"{WEB}{link}\n")
+            self.commit()
+            self.assertEqual(self.check(threats=("baringa.com", "evil.example"))[0], 1, link)
+
     def test_bad_link_field_is_flagged(self):
         self.write(cl.CATALOGUE, json.dumps({"id": "B", "source_url": "data:text/html,x"}) + "\n")
         self.commit()
