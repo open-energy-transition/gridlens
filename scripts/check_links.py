@@ -28,6 +28,8 @@ GENERATED = ("data/catalogue_merged.csv", "src/data/catalogue.json")
 # Malware, phishing and scam domains, updated daily. Listed domains include their subdomains.
 THREAT_LIST = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif-onlydomains.txt"
 MIN_THREATS = 100_000  # fewer lines mean a broken download
+# Official websites the list names by mistake. Only that exact list entry is ignored.
+TRUSTED = {"baringa.com"}
 
 LINK = re.compile(r"(?:[a-z][a-z0-9+.-]*://|(?:javascript|vbscript):)[^\s\"'<>`\\]+", re.I)
 SHORTENERS = {"bit.ly", "buff.ly", "cutt.ly", "goo.gl", "is.gd", "lnkd.in", "ow.ly", "rb.gy", "rebrand.ly",
@@ -166,7 +168,7 @@ def main():
     try:
         threats = threats_among(set().union(*(with_parents(host_of(link)) for link in new)))
         for link in new:
-            if with_parents(host_of(link)) & threats:
+            if with_parents(host_of(link)) & threats - TRUSTED:
                 flagged[link].append("domain is on a malware/phishing list")
     except OSError as error:
         failed = True
